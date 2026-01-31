@@ -2,7 +2,7 @@ import bcrypt from "bcrypt";
 import { prisma } from "../lib/prisma.js";
 import jwt from "jsonwebtoken";
 
-export const signIn = async (req, res) => {
+export const signUp = async (req, res) => {
     const { username, email, password } = req.body;
     const usernameRegex = /^[a-z][a-z0-9._]{2,19}$/;
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -33,7 +33,7 @@ export const signIn = async (req, res) => {
     }
 
 
-    const hashedPassword = bcrypt.hashSync(password, 10)
+    const hashedPassword = await bcrypt.hash(password, 10)
 
     try {
         const newUser = await prisma.user.create({
@@ -43,14 +43,18 @@ export const signIn = async (req, res) => {
                 hashedPassword
             }
         })
-        const token = jwt.sign({data: newUser.id}, 'MYSPECIALSECRET', { expiresIn: '1h' });
-
+        const token = jwt.sign({ userId: newUser.id }, 'MYSPECIALSECRET', { expiresIn: '1h' });
+        res.cookie("token", token, {
+            httpOnly: true, // Prevents client-side JavaScript from accessing the cookie (XSS protection)
+            // secure: true,   // Ensures the cookie is sent only over HTTPS
+            sameSite: 'Strict', // Mitigates Cross-Site Request Forgery (CSRF) attacks
+            maxAge: 1000 * 60 * 15 // Cookie expiration (15 minutes in milliseconds)
+        });
         return res.status(201).json({
             message: "User Created",
             username: newUser.username,
             email: newUser.email,
             createdAt: newUser.createdAt,
-            token
         })
     } catch (error) {
         console.log(error);
@@ -58,4 +62,54 @@ export const signIn = async (req, res) => {
             message: "Internal Server Error"
         })
     }
+}
+
+export const login = async (req, res) => {
+    const { email, password } = req.body;
+    try {
+        const user = await prisma.user.findUnique({
+            where: {
+                email: email
+            }
+        })
+        if (!user) {
+            return res.status(401).json({
+                message: "User not found. Please check your email and password"
+            })
+        }
+        const match = bcrypt.compareSync(password, user.hashedPassword)
+        if (!match) {
+            return res.status(401).json({
+                message: "User not found. Please check your email and password"
+            })
+        }
+        const token = jwt.sign({ userId: user.id }, 'MYSPECIALSECRET', { expiresIn: '1h' });
+        res.cookie("token", token, {
+            httpOnly: true, // Prevents client-side JavaScript from accessing the cookie (XSS protection)
+            sameSite: 'Strict', // Mitigates Cross-Site Request Forgery (CSRF) attacks
+            maxAge: 1000 * 60 * 15 // Cookie expiration (15 minutes in milliseconds)
+        });
+        return res.status(201).json({
+            message: "User Logged in",
+            username: user.username,
+            email: user.email,
+            createdAt: user.createdAt,
+        })
+    } catch (error) {
+        console.log(error);
+        return res.status(500).json({
+            message: "Internal Server Error"
+        })
+    }
+}
+
+export const logout = async (req, res) => {
+    res.clearCookie("token", {
+        httpOnly: true,
+        sameSite: "Strict"
+    });
+
+    return res.status(200).json({
+        message: "Logged out"
+    });
 }
