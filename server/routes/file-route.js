@@ -1,9 +1,9 @@
 import express from 'express';
-import { verifyJwt } from './../middleware/auth-middleware.js';
+import { uploadFile } from '../controllers/files.controller.js';
+import { upload } from './../middleware/multer-middleware.js';
 const router = express.Router();
 
-router.post("/upload", addResumes)
-router.post("/parse", parseResume)
-// router.post("/logout", verifyJwt, logout)
+router.post("/upload", upload.array("files", 15), uploadFile)
+// router.post("/parse", parseResume)
 
-export {router as authRoutes}
+export {router as fileRoutes}
