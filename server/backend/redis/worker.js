@@ -1,9 +1,15 @@
 import dotenv from "dotenv";
-dotenv.config();
 import { Worker } from 'bullmq';
 import IORedis from 'ioredis';
 import { v2 as cloudinary } from "cloudinary";
 import fs from "fs/promises";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+dotenv.config({ path: path.resolve(__dirname, "../.env") });
 
 
 cloudinary.config({
@@ -19,11 +25,31 @@ const worker = new Worker('fileQueue', async job => {
 
   const { fileName } = job.data;
   try {
+
+    const uploadPath = path.join(
+      process.cwd(),
+      "..",          // go up from redis/
+      "uploads",
+      fileName
+    );
+    // parse resume
+    const fileBuffer = await fs.readFile(uploadPath);
+    const form = new FormData();
+    form.append("file", new Blob([fileBuffer]), fileName);
+
+    const parsed_resume_response = await fetch("http://127.0.0.1:8000/parse-resume", {
+      method: "POST",
+      body: form
+    })
+    const parsed_resume = await parsed_resume_response.json();
+    console.log(parsed_resume);
+
+
     const result = await cloudinary.uploader.upload(
-      `./uploads/${fileName}`,
+      uploadPath,
       { folder: "resumes" }
     );
-    await fs.unlink(`./uploads/${fileName}`);
+    await fs.unlink(uploadPath);
   } catch (error) {
     console.log("Error adding file: ", fileName, error);
     throw error;

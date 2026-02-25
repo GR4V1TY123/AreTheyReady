@@ -15,6 +15,12 @@ dotenv.config();
 app.use("/api/auth", authRoutes)
 app.use("/api/files", fileRoutes)
 
+app.get("/health", (req, res) => {
+    res.status(200).json({
+        message: "API IS WORKING FINE",
+    })
+})
+
 app.listen(3000, () => {
     console.log("Server running on port 3000");
 })
