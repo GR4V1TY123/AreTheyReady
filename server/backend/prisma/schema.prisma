@@ -14,9 +14,47 @@ datasource db {
 }
 
 model User {
-  id             String   @id @default(uuid())
-  username       String   
+  user_id        String   @id @default(uuid())
+  username       String
   email          String   @unique
   hashedPassword String
   createdAt      DateTime @default(now())
+  batches        Batch[]
+}
+
+enum Status {
+  Pending
+  Rejected
+  Accepted
+}
+
+model Resume {
+  resume_id  String   @id @default(uuid())
+  name       String
+  status     Status
+  score      Int?
+  note       String?
+  skills     String[]
+  experience Json[]
+
+  batch_id String
+  batch    Batch  @relation(fields: [batch_id], references: [batch_id])
+
+  createdAt DateTime @default(now())
+}
+
+model Batch {
+  batch_id    String   @id @default(uuid())
+  batchName   String
+  description String
+  completed   Boolean  @default(false)
+  capacity    Int
+  resumes     Resume[]
+
+  user_id String
+  user    User   @relation(fields: [user_id], references: [user_id])
+
+  createdAt DateTime @default(now())
+
+  @@unique([user_id, batchName])
 }

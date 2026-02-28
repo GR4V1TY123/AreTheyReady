@@ -32,6 +32,7 @@ const worker = new Worker('fileQueue', async job => {
       "uploads",
       fileName
     );
+
     // parse resume
     const fileBuffer = await fs.readFile(uploadPath);
     const form = new FormData();
@@ -44,12 +45,15 @@ const worker = new Worker('fileQueue', async job => {
     const parsed_resume = await parsed_resume_response.json();
     console.log(parsed_resume);
 
-
+    // upload to cloud
     const result = await cloudinary.uploader.upload(
       uploadPath,
       { folder: "resumes" }
     );
     await fs.unlink(uploadPath);
+
+    // add details
+    
   } catch (error) {
     console.log("Error adding file: ", fileName, error);
     throw error;

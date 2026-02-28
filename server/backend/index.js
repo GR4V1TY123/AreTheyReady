@@ -1,8 +1,9 @@
 import express from "express"
-import { authRoutes } from "./routes/auth-routes.js";
+import { authRoutes } from "./routes/auth.routes.js";
 import cookieParser from "cookie-parser";
 import dotenv from "dotenv";
-import { fileRoutes } from "./routes/file-route.js";
+import { fileRoutes } from "./routes/file.route.js";
+import { batchRoutes } from "./routes/batch.routes.js";
 
 const app = express();
 app.use(cookieParser())
@@ -14,6 +15,7 @@ dotenv.config();
 
 app.use("/api/auth", authRoutes)
 app.use("/api/files", fileRoutes)
+app.use("/api", batchRoutes)
 
 app.get("/health", (req, res) => {
     res.status(200).json({

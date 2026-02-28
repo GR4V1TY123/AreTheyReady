@@ -10,6 +10,8 @@ export const verifyJwt = async (req, res, next) => {
     try {
         const decode = jwt.verify(token, "MYSPECIALSECRET");
         req.user = decode
+        console.log(decode);
+        
         next();
     } catch (error) {
         console.log(error);
