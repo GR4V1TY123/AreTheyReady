@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE "Resume" ALTER COLUMN "note" SET DEFAULT '',
+ALTER COLUMN "score" SET DEFAULT 0,
+ALTER COLUMN "status" SET DEFAULT 'Pending';

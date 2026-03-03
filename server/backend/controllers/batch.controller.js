@@ -25,6 +25,33 @@ export const fetchBatches = async (req, res) => {
     }
 }
 
+export const getBatch = async (req, res) => {
+    const { batch_id } = req.params;
+    const { user_id } = req.user;
+    try {
+        const batch = await prisma.batch.findFirst({
+            where: { batch_id: batch_id, user_id: user_id },
+            include: {
+                resumes: true 
+            }
+        })
+        if (!batch) {
+            return res.status(404).json({
+                message: "Batch not found"
+            })
+        }   
+        return res.status(200).json({
+            message: "Fetched batch successfully",
+            batch: batch
+        })
+    } catch (error) {
+        console.log(error);
+        return res.status(500).json({
+            message: "Internal Server Error"
+        })
+    }
+}
+
 export const addBatch = async (req, res) => {
     const { name, description, capacity } = req.body
     const {user_id} = req.user

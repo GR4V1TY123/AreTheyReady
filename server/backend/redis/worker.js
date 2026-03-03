@@ -5,12 +5,12 @@ import { v2 as cloudinary } from "cloudinary";
 import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
+import { prisma } from "../lib/prisma.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 dotenv.config({ path: path.resolve(__dirname, "../.env") });
-
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -23,13 +23,12 @@ const connection = new IORedis({ maxRetriesPerRequest: null });
 const worker = new Worker('fileQueue', async job => {
   // task
 
-  const { fileName } = job.data;
+  const { fileName, batch_id } = job.data;
   try {
 
     const uploadPath = path.join(
-      process.cwd(),
-      "..",          // go up from redis/
-      "uploads",
+      __dirname,
+      "../uploads",
       fileName
     );
 
@@ -52,8 +51,17 @@ const worker = new Worker('fileQueue', async job => {
     );
     await fs.unlink(uploadPath);
 
-    // add details
-    
+    // store in db
+    const newResume = await prisma.resume.create({
+      data: {
+        name: parsed_resume.application.name,
+        skills: parsed_resume.application.skills,
+        experience: parsed_resume.application.experience,
+        batch_id: batch_id,
+        resume_url: result.secure_url,
+        status: "Pending"
+      }
+    })
   } catch (error) {
     console.log("Error adding file: ", fileName, error);
     throw error;
