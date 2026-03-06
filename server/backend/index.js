@@ -4,8 +4,15 @@ import cookieParser from "cookie-parser";
 import dotenv from "dotenv";
 import { fileRoutes } from "./routes/file.route.js";
 import { batchRoutes } from "./routes/batch.routes.js";
+import cors from "cors";
 
 const app = express();
+const corsOptions = {
+    origin: 'http://localhost:5173', 
+    credentials: true,
+
+};
+app.use(cors(corsOptions));
 app.use(cookieParser())
 
 app.use(express.json());
