@@ -51,6 +51,9 @@ const worker = new Worker('fileQueue', async job => {
     );
     await fs.unlink(uploadPath);
 
+    // generate questions
+    
+
     // store in db
     const newResume = await prisma.resume.create({
       data: {

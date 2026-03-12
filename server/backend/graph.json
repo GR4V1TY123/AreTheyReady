@@ -1,0 +1,145 @@
+{
+  "React": {
+    "enabled": true,
+    "difficulty": "intermediate",
+    "topics": {
+      "Hooks": {
+        "enabled": true,
+        "questions": {
+          "basic": [
+            "What problem do React Hooks solve?",
+            "Which hooks did you use in your project?"
+          ],
+          "intermediate": [
+            "How do useEffect dependencies affect re-renders?",
+            "How would you manage shared state using hooks?"
+          ],
+          "advanced": [
+            "How would you prevent unnecessary re-renders in a complex component tree?"
+          ]
+        },
+        "followups": [
+          "Why did you choose hooks instead of class components?",
+          "What debugging issues did you encounter with hooks?"
+        ]
+      },
+      "State Management": {
+        "enabled": true,
+        "questions": {
+          "basic": [
+            "How do you manage state in a React component?"
+          ],
+          "intermediate": [
+            "When would you use Context API vs a state library?"
+          ],
+          "advanced": [
+            "How would you design scalable state management for a large React application?"
+          ]
+        }
+      }
+    }
+  },
+
+  "Node.js": {
+    "enabled": true,
+    "difficulty": "intermediate",
+    "topics": {
+      "Event Loop": {
+        "enabled": true,
+        "questions": {
+          "basic": [
+            "What is the Node.js event loop?"
+          ],
+          "intermediate": [
+            "How does the event loop handle asynchronous tasks?"
+          ],
+          "advanced": [
+            "What happens when CPU-heavy tasks block the event loop?"
+          ]
+        }
+      },
+      "Async Patterns": {
+        "enabled": true,
+        "questions": {
+          "basic": [
+            "What is the difference between callbacks, promises, and async/await?"
+          ],
+          "intermediate": [
+            "How do you handle multiple concurrent API calls?"
+          ],
+          "advanced": [
+            "How would you design a retry mechanism for failing async operations?"
+          ]
+        }
+      }
+    }
+  },
+
+  "Backend": {
+    "enabled": true,
+    "topics": {
+      "API Design": {
+        "enabled": true,
+        "questions": {
+          "basic": [
+            "What are REST principles?"
+          ],
+          "intermediate": [
+            "How do you design versioned APIs?"
+          ],
+          "advanced": [
+            "How would you handle API rate limiting for high traffic systems?"
+          ]
+        }
+      },
+      "Databases": {
+        "enabled": true,
+        "questions": {
+          "basic": [
+            "What database did you use in your project?"
+          ],
+          "intermediate": [
+            "How do indexes improve database performance?"
+          ],
+          "advanced": [
+            "How would you optimize a slow database query?"
+          ]
+        }
+      }
+    }
+  },
+
+  "AI_ML": {
+    "enabled": true,
+    "topics": {
+      "Machine Learning": {
+        "enabled": true,
+        "questions": {
+          "basic": [
+            "What is supervised learning?"
+          ],
+          "intermediate": [
+            "How do you evaluate the performance of a machine learning model?"
+          ],
+          "advanced": [
+            "How would you handle overfitting in a model?"
+          ]
+        },
+        "verification": [
+          "What dataset did you train your model on?",
+          "How did you validate your results?"
+        ]
+      }
+    }
+  },
+
+  "Behavioral": {
+    "enabled": true,
+    "questions": [
+      "Tell me about a challenging problem you solved.",
+      "Describe a time you worked in a difficult team environment.",
+      "How do you handle tight deadlines?",
+      "Describe a failure and what you learned from it."
+    ]
+  }
+}

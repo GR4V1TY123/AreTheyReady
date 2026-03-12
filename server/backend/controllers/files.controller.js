@@ -4,6 +4,11 @@ const myQueue = new Queue('fileQueue');
 export const uploadFile = async (req, res) => {
     const jobs = req.files;
     const { batch_id } = req.params
+    if (!jobs || jobs.length === 0) {
+        return res.status(400).json({
+            message: "No files uploaded"
+        })
+    }
 
     try {
         // add file to process and upload to cloudinary

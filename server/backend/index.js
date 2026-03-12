@@ -5,6 +5,7 @@ import dotenv from "dotenv";
 import { fileRoutes } from "./routes/file.route.js";
 import { batchRoutes } from "./routes/batch.routes.js";
 import cors from "cors";
+import { candidateRoutes } from "./routes/candidate.routes.js";
 
 const app = express();
 const corsOptions = {
@@ -22,7 +23,8 @@ dotenv.config();
 
 app.use("/api/auth", authRoutes)
 app.use("/api/files", fileRoutes)
-app.use("/api", batchRoutes)
+app.use("/api/batch", batchRoutes)
+app.use("/api/candidate", candidateRoutes)
 
 app.get("/health", (req, res) => {
     res.status(200).json({

@@ -1,9 +1,20 @@
 from fastapi import FastAPI, UploadFile, File
 import pdfplumber
-import docx
 import re
+from pydantic import BaseModel
+from sentence_transformers import SentenceTransformer
+import faiss
+import numpy as np
+import json
+from typing import List
 
+model = SentenceTransformer('all-MiniLM-L6-v2')
 app = FastAPI()
+
+index = faiss.read_index("faiss_index.bin")
+
+with open("knowledge_base.json") as f:
+    concepts = json.load(f)
 
 # get text from pdf
 def extract_text_from_pdf(file):
@@ -115,11 +126,6 @@ def extract_exp(text: str):
 
 
 
-
-
-
-
-
 # APIS
 
 @app.get('/')
@@ -148,3 +154,36 @@ async def parse_resume(file: UploadFile = File(...)):
         "skills": skills,
         "experience": experience
     }}
+    
+
+
+class EmbedRequest(BaseModel):
+    sentences: List[str]
+# generate embeddings and search in faiss index
+@app.post("/embed-search")
+async def embed_resume(data: EmbedRequest):    
+    sentences = data.sentences
+    embeddings = model.encode(sentences)
+    embeddings = np.array(embeddings).astype("float32")
+
+    k = 5
+
+    distances, indices = index.search(embeddings, k)
+    results = []
+
+    for i in range(len(sentences)):
+        sentence_results = []
+
+        for j, idx in enumerate(indices[i]):
+            if idx < len(concepts):
+                sentence_results.append({
+                    "concept": concepts[idx],
+                    "distance": float(distances[i][j])
+                })
+
+        results.append({
+            "sentence": sentences[i],
+            "matches": sentence_results
+        })
+
+    return {"results": results}
