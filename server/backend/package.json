@@ -24,10 +24,12 @@
     "dotenv": "^17.2.3",
     "express": "^5.2.1",
     "form-data": "^4.0.5",
+    "groq-sdk": "^1.1.1",
     "ioredis": "^5.9.2",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.0.2",
     "nodemon": "^3.1.11",
+    "openai": "^6.27.0",
     "prisma": "^7.3.0",
     "ws": "^8.19.0"
   },

@@ -53,7 +53,7 @@ export const getBatch = async (req, res) => {
 }
 
 export const addBatch = async (req, res) => {
-    const { name, description, capacity, note, graph } = req.body
+    const { name, description, capacity, note, selectedSkills } = req.body
     const {user_id} = req.user
     console.log(user_id);
 
@@ -70,7 +70,7 @@ export const addBatch = async (req, res) => {
                 capacity, 
                 user_id: user_id,
                 note: note,
-                graph: graph
+                requiredSkills: selectedSkills
             }
         })
         console.log(newBatch);

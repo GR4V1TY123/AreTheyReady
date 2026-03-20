@@ -4,6 +4,7 @@ import LoginPage from "./pages/LoginPage";
 import SignupPage from "./pages/SignupPage";
 import DashboardPage from "./pages/DashboardPage";
 import BatchDetailPage from "./pages/BatchDetailPage";
+import ResumeDetailPage from "./pages/ResumeDetailPage";
 
 function App() {
   return (
@@ -15,6 +16,7 @@ function App() {
           <Route path="/signup" element={<SignupPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/batch/:batch_id" element={<BatchDetailPage />} />
+          <Route path="/batch/:batch_id/candidate/:candidate_id" element={<ResumeDetailPage />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

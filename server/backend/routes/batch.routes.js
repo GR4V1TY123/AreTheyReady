@@ -7,8 +7,8 @@ const router = express.Router();
 
 router.get("/", verifyJwt, fetchBatches)
 router.get("/:batch_id", verifyJwt, getBatch)
-router.post("/:batch_id", verifyJwt, upload.array("files", 15), uploadFile)
 router.post("/", verifyJwt, addBatch)
+router.post("/:batch_id", verifyJwt, upload.array("files", 15), uploadFile)
 router.delete("/", verifyJwt, deleteBatch)
 
 export {router as batchRoutes}

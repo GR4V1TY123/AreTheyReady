@@ -15,6 +15,31 @@ import {
 } from "@/components/ui/card";
 import { Layers, Plus, Trash2, LogOut } from "lucide-react";
 
+const SKILL_OPTIONS = [
+  "Node.js",
+  "React",
+  "TypeScript",
+  "JavaScript",
+  "Express.js",
+  "Next.js",
+  "FastAPI",
+  "Flask",
+  "Django",
+  "Python",
+  "SQL",
+  "MongoDB",
+  "Redis",
+  "Docker",
+  "Kubernetes",
+  "AWS",
+  "Azure",
+  "Git",
+  "System Design",
+  "REST APIs",
+  "GraphQL",
+  "CI/CD",
+] as const;
+
 interface Batch {
   batch_id: string;
   batchName: string;
@@ -37,7 +62,9 @@ export default function DashboardPage() {
   const [showModal, setShowModal] = useState(false);
   const [batchName, setBatchName] = useState("");
   const [description, setDescription] = useState("");
+  const [note, setNote] = useState("");
   const [capacity, setCapacity] = useState("");
+  const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [createError, setCreateError] = useState("");
   const [creating, setCreating] = useState(false);
 
@@ -65,6 +92,7 @@ export default function DashboardPage() {
   };
 
   const handleCreateBatch = async (e: FormEvent) => {
+    
     e.preventDefault();
     setCreateError("");
     setCreating(true);
@@ -72,11 +100,15 @@ export default function DashboardPage() {
       await batchApi.create({
         name: batchName,
         description,
+        note,
         capacity: Number(capacity),
+        selectedSkills,
       });
       setBatchName("");
       setDescription("");
+      setNote("");
       setCapacity("");
+      setSelectedSkills([]);
       setShowModal(false);
       await fetchBatches();
     } catch (err: unknown) {
@@ -102,6 +134,16 @@ export default function DashboardPage() {
   const handleLogout = async () => {
     await logout();
     navigate("/login");
+  };
+
+  const toggleSkill = (skill: string, checked: boolean) => {
+    setSelectedSkills((prev) => {
+      if (checked) {
+        if (prev.includes(skill)) return prev;
+        return [...prev, skill];
+      }
+      return prev.filter((s) => s !== skill);
+    });
   };
 
   return (
@@ -248,6 +290,47 @@ export default function DashboardPage() {
                   required
                 />
               </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="batchNote">Note</Label>
+                <Input
+                  id="batchNote"
+                  placeholder="Optional notes for interviewers"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Required Skills</Label>
+                <p className="text-xs text-muted-foreground">
+                  Select all skills interviewers should evaluate for this batch.
+                </p>
+                <div className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-md border p-3 max-h-48 overflow-y-auto">
+                  {SKILL_OPTIONS.map((skill) => {
+                    const checked = selectedSkills.includes(skill);
+                    const checkboxId = `skill-${skill.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+
+                    return (
+                      <label
+                        key={skill}
+                        htmlFor={checkboxId}
+                        className="flex items-center gap-2 text-sm cursor-pointer"
+                      >
+                        <input
+                          id={checkboxId}
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => toggleSkill(skill, e.target.checked)}
+                          className="size-4 rounded border-input accent-primary"
+                        />
+                        <span>{skill}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Selected: {selectedSkills.length}
+                </p>
+              </div>
               {createError && (
                 <p className="text-sm text-destructive">{createError}</p>
               )}
@@ -255,7 +338,11 @@ export default function DashboardPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => setShowModal(false)}
+                  onClick={() => {
+                    setShowModal(false);
+                    setNote("");
+                    setSelectedSkills([]);
+                  }}
                 >
                   Cancel
                 </Button>

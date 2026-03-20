@@ -29,7 +29,7 @@ export const batchApi = {
 
   getOne: (batch_id: string) => apiFetch(`/batch/${batch_id}`),
 
-  create: (body: { name: string; description: string; capacity: number }) =>
+  create: (body: { name: string; description: string; capacity: number, note?: string, selectedSkills?: string[] }) =>
     apiFetch("/batch", { method: "POST", body: JSON.stringify(body) }),
 
   delete: (batch_id: string) =>
@@ -43,4 +43,27 @@ export const batchApi = {
     files.forEach((f) => form.append("files", f));
     return apiFetch(`/batch/${batch_id}`, { method: "POST", body: form });
   },
+};
+
+export const candidateApi = {
+  getOne: (batch_id: string, candidate_id: string) =>
+    apiFetch(`/candidate/${batch_id}/${candidate_id}`),
+
+  update: (
+    batch_id: string,
+    candidate_id: string,
+    body: {
+      name?: string;
+      phone?: string;
+      status?: "Pending" | "Accepted" | "Rejected";
+      score?: number;
+      note?: string;
+    },
+  ) => apiFetch(`/candidate/${batch_id}/${candidate_id}`, { method: "PATCH", body: JSON.stringify(body) }),
+
+  generateQuestionnaire: (graph: unknown) =>
+    apiFetch("/candidate/generate-questionnaire", {
+      method: "POST",
+      body: JSON.stringify({ graph }),
+    }),
 };

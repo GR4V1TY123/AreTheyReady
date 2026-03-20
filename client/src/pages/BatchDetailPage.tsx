@@ -258,6 +258,15 @@ export default function BatchDetailPage() {
                         <Badge variant={statusVariant[resume.status]}>
                           {resume.status}
                         </Badge>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            navigate(`/batch/${batch.batch_id}/candidate/${resume.resume_id}`)
+                          }
+                        >
+                          View Profile
+                        </Button>
                         {resume.score !== null && (
                           <span className="text-sm font-semibold">
                             {resume.score}

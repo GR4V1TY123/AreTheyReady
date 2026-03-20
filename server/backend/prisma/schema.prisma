@@ -46,13 +46,15 @@ model Resume {
 }
 
 model Batch {
-  batch_id    String   @id @default(uuid())
-  batchName   String?  @default(dbgenerated("gen_random_uuid()"))
-  description String?
-  completed   Boolean  @default(false)
-  capacity    Int
-  resumes     Resume[]
-  graph       Json?
+  batch_id       String   @id @default(uuid())
+  batchName      String?  @default(dbgenerated("gen_random_uuid()"))
+  description    String?
+  completed      Boolean  @default(false)
+  requiredSkills String[]
+  note           String?
+  capacity       Int
+  resumes        Resume[]
+  graph          Json?
 
   user_id String
   user    User   @relation(fields: [user_id], references: [user_id])
