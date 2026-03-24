@@ -93,9 +93,11 @@ export const deleteCandidate = async (req, res) => {
     }
 }
 
-export const topicSuggestion = async (req, res) => {
-    const { skills, claims } = req.body;
-    const sentences = skills.push(...claims);
+export const generateQuestionnaire = async (req, res) => {
+    const { skills, claims, batch, candidate } = req.body;
+    const releventSkills = batch.requiredSkills.filter(skill => skills.includes(skill.toLowerCase())) || skills;
+    const sentences = releventSkills.concat(claims);
+
     try {
         const topics = await fetch(`http://127.0.0.1:8000/embed-search`, {
             method: 'POST',
@@ -105,23 +107,16 @@ export const topicSuggestion = async (req, res) => {
             body: JSON.stringify({ sentences })
         })
         const data = await topics.json();
-        return res.status(200).json({
-            message: "Topics fetched successfully",
-            topics: data.topics
-        })
-    } catch (error) {
-        console.log(error);
-        return res.status(500).json({
-            message: "Internal Server Error"
-        })
-    }
-}
+        console.log(data);
 
+        const graph = {
+            "role": batch.batchName,
+            "experience": candidate.experience.duration || "Fresher",
+            "topics": data.results
+        }
 
-export const generateQuestionnaire = async (req, res) => {
-    const { graph } = req.body;
-
-    try {
+        console.log(graph);
+        
         const response = await groq.chat.completions.create({
             model: "openai/gpt-oss-20b",
             messages: [
@@ -143,13 +138,10 @@ Rules:
 JSON format:
 {
   "questions":[
-  
-        "topic":[
-            {
-                "difficulty":"easy|medium|hard",
-                "question":"string"
-            }
-        ]
+            "topic": string,
+            "difficulty": "easy" | "medium" | "hard",
+            "question": string
+    ]
   ]
 }
 `

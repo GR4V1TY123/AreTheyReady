@@ -61,9 +61,14 @@ export const candidateApi = {
     },
   ) => apiFetch(`/candidate/${batch_id}/${candidate_id}`, { method: "PATCH", body: JSON.stringify(body) }),
 
-  generateQuestionnaire: (graph: unknown) =>
+  generateQuestionnaire: (body: {
+    skills: string[];
+    claims: string[];
+    candidate: unknown;
+    batch: unknown;
+  }) =>
     apiFetch("/candidate/generate-questionnaire", {
       method: "POST",
-      body: JSON.stringify({ graph }),
+      body: JSON.stringify(body),
     }),
 };

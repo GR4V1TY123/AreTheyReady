@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { candidateApi } from "../api";
+import { batchApi, candidateApi } from "../api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -17,16 +17,45 @@ interface Candidate {
   score: number | null;
   note: string | null;
   skills: string[];
+  experience?: Array<{
+    role?: string;
+    claims?: string[];
+    company?: string;
+    duration?: string;
+  }>;
+  questions?: unknown[];
   resume_url: string;
+  batch_id?: string;
+  createdAt: string;
+}
+
+interface Batch {
+  batch_id: string;
+  batchName: string;
+  description: string;
+  completed: boolean;
+  requiredSkills: string[];
+  note: string | null;
+  capacity: number;
+  graph: unknown;
+  user_id: string;
   createdAt: string;
 }
 
 type LadderQuestion = {
+  topic: string;
   difficulty: "easy" | "medium" | "hard";
   question: string;
 };
 
-type LadderMap = Record<string, LadderQuestion[]>;
+type DifficultyBuckets = Record<LadderQuestion["difficulty"], string[]>;
+type LadderMap = Record<string, DifficultyBuckets>;
+
+const defaultBuckets = (): DifficultyBuckets => ({
+  easy: [],
+  medium: [],
+  hard: [],
+});
 
 const statusVariant: Record<Candidate["status"], "default" | "success" | "destructive"> = {
   Pending: "default",
@@ -45,26 +74,57 @@ function normalizeQuestionnaire(payload: unknown): LadderMap {
   if (!payload || typeof payload !== "object") return {};
   const candidate = payload as { questions?: unknown };
   const raw = candidate.questions;
-  if (!raw || typeof raw !== "object") return {};
 
   const result: LadderMap = {};
-  for (const [topic, value] of Object.entries(raw as Record<string, unknown>)) {
-    if (!Array.isArray(value)) continue;
-    const entries: LadderQuestion[] = value
+
+  const addEntry = (entry: LadderQuestion) => {
+    if (!result[entry.topic]) {
+      result[entry.topic] = defaultBuckets();
+    }
+    result[entry.topic][entry.difficulty].push(entry.question);
+  };
+
+  if (Array.isArray(raw)) {
+    raw
       .map((item) => {
         if (!item || typeof item !== "object") return null;
-        const maybe = item as { difficulty?: unknown; question?: unknown };
-        if (typeof maybe.question !== "string") return null;
+        const maybe = item as { topic?: unknown; difficulty?: unknown; question?: unknown };
+        if (typeof maybe.topic !== "string" || typeof maybe.question !== "string") return null;
+
         const difficulty =
           maybe.difficulty === "easy" || maybe.difficulty === "medium" || maybe.difficulty === "hard"
             ? maybe.difficulty
             : "medium";
-        return { difficulty, question: maybe.question };
-      })
-      .filter((item): item is LadderQuestion => Boolean(item));
 
-    if (entries.length > 0) result[topic] = entries;
+        return { topic: maybe.topic, difficulty, question: maybe.question };
+      })
+      .filter((item): item is LadderQuestion => Boolean(item))
+      .forEach(addEntry);
+
+    return result;
   }
+
+  if (!raw || typeof raw !== "object") return {};
+
+  for (const [topic, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!Array.isArray(value)) continue;
+    value
+      .map((item) => {
+        if (!item || typeof item !== "object") return null;
+        const maybe = item as { difficulty?: unknown; question?: unknown };
+        if (typeof maybe.question !== "string") return null;
+
+        const difficulty =
+          maybe.difficulty === "easy" || maybe.difficulty === "medium" || maybe.difficulty === "hard"
+            ? maybe.difficulty
+            : "medium";
+
+        return { topic, difficulty, question: maybe.question };
+      })
+      .filter((item): item is LadderQuestion => Boolean(item))
+      .forEach(addEntry);
+  }
+
   return result;
 }
 
@@ -75,6 +135,7 @@ export default function ResumeDetailPage() {
 
   const [activeTab, setActiveTab] = useState<TabKey>("detail");
   const [candidate, setCandidate] = useState<Candidate | null>(null);
+  const [batch, setBatch] = useState<Batch | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -107,8 +168,12 @@ export default function ResumeDetailPage() {
     setLoading(true);
     setError("");
     try {
-      const data = await candidateApi.getOne(batch_id, candidate_id);
-      const fetched = data.candidate as Candidate;
+      const [candidateRes, batchRes] = await Promise.all([
+        candidateApi.getOne(batch_id, candidate_id),
+        batchApi.getOne(batch_id),
+      ]);
+      const fetched = candidateRes.candidate as Candidate;
+      setBatch(batchRes.batch as Batch);
       setCandidate(fetched);
       setScoreInput(fetched.score === null ? "" : String(fetched.score));
       setNoteInput(fetched.note ?? "");
@@ -127,16 +192,25 @@ export default function ResumeDetailPage() {
   }, [candidate?.resume_url, zoom]);
 
   const handleGenerateLadder = async () => {
-    if (!candidate) return;
+    if (!candidate || !batch) return;
     setQuestionLoading(true);
     setQuestionError("");
     setTabMessage("");
     try {
-      const graph = {
-        candidate: candidate.name,
-        topics: candidate.skills,
-      };
-      const data = await candidateApi.generateQuestionnaire(graph);
+      const normalizedCandidateSkills = (candidate.skills ?? []).map((skill) => skill.toLowerCase());
+      const normalizedRequiredSkills = (batch.requiredSkills ?? []).map((skill) => skill.toLowerCase());
+      const skills = Array.from(new Set([...normalizedRequiredSkills, ...normalizedCandidateSkills]));
+
+      const claims = (candidate.experience ?? [])
+        .flatMap((entry) => entry.claims ?? [])
+        .filter((claim): claim is string => typeof claim === "string" && claim.trim().length > 0);
+
+      const data = await candidateApi.generateQuestionnaire({
+        skills,
+        claims,
+        candidate,
+        batch,
+      });
       const normalized = normalizeQuestionnaire(data.questionnaire);
       if (Object.keys(normalized).length === 0) {
         setQuestionError("No questions were generated. Try again.");
@@ -327,26 +401,43 @@ export default function ResumeDetailPage() {
                 <p className="text-sm text-muted-foreground">
                   Generate easy, medium, and hard interview questions from extracted candidate skills.
                 </p>
-                <Button onClick={handleGenerateLadder} disabled={questionLoading || candidate.skills.length === 0}>
+                <Button onClick={handleGenerateLadder} disabled={questionLoading || candidate.skills.length === 0 || !batch}>
                   {questionLoading ? "Generating..." : "Generate Questions"}
                 </Button>
                 {questionError && <p className="text-sm text-destructive">{questionError}</p>}
 
                 {Object.keys(ladderQuestions).length > 0 && (
                   <div className="space-y-4 pt-2">
-                    {Object.entries(ladderQuestions).map(([topic, questions]) => (
+                    {Object.entries(ladderQuestions).map(([topic, groupedQuestions]) => (
                       <div key={topic} className="rounded-md border p-3">
                         <h3 className="font-semibold text-sm mb-2">{topic}</h3>
-                        <ul className="space-y-2">
-                          {questions.map((q, idx) => (
-                            <li key={`${topic}-${idx}`} className="text-sm">
-                              <span className="uppercase text-[10px] tracking-wide text-muted-foreground mr-2">
-                                {q.difficulty}
-                              </span>
-                              {q.question}
-                            </li>
-                          ))}
-                        </ul>
+                        <div className="space-y-3">
+                          {(["easy", "medium", "hard"] as const).map((difficulty) => {
+                            const questions = groupedQuestions[difficulty];
+                            if (!questions.length) return null;
+
+                            return (
+                              <div key={`${topic}-${difficulty}`} className="rounded-md border bg-secondary/20 p-3">
+                                <p className="uppercase text-[11px] tracking-wide text-muted-foreground mb-2">
+                                  {difficulty}
+                                </p>
+                                <ul className="space-y-2">
+                                  {questions.map((question, idx) => (
+                                    <li
+                                      key={`${topic}-${difficulty}-${idx}`}
+                                      className="flex flex-wrap items-start justify-between gap-2 text-sm"
+                                    >
+                                      <span className="flex-1">{question}</span>
+                                      <Button type="button" size="sm" variant="outline">
+                                        Begin Ladder
+                                      </Button>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
                     ))}
                   </div>
