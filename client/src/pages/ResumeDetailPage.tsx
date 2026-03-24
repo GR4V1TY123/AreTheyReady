@@ -6,9 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, FileText, Layers, Mail, Minus, Plus, RefreshCcw, Send, Sparkles } from "lucide-react";
+import { ArrowLeft, FileText, Layers, Mail, RefreshCcw, Send, Sparkles } from "lucide-react";
 
-type TabKey = "detail" | "mail" | "score" | "note";
+type TabKey = "overview" | "mail" | "score" | "notes";
 
 interface Candidate {
   resume_id: string;
@@ -17,15 +17,9 @@ interface Candidate {
   score: number | null;
   note: string | null;
   skills: string[];
-  experience?: Array<{
-    role?: string;
-    claims?: string[];
-    company?: string;
-    duration?: string;
-  }>;
+  experience?: Array<{ claims?: string[] }>;
   questions?: unknown[];
   resume_url: string;
-  batch_id?: string;
   createdAt: string;
 }
 
@@ -33,13 +27,9 @@ interface Batch {
   batch_id: string;
   batchName: string;
   description: string;
-  completed: boolean;
   requiredSkills: string[];
   note: string | null;
   capacity: number;
-  graph: unknown;
-  user_id: string;
-  createdAt: string;
 }
 
 type LadderQuestion = {
@@ -51,12 +41,6 @@ type LadderQuestion = {
 type DifficultyBuckets = Record<LadderQuestion["difficulty"], string[]>;
 type LadderMap = Record<string, DifficultyBuckets>;
 
-const defaultBuckets = (): DifficultyBuckets => ({
-  easy: [],
-  medium: [],
-  hard: [],
-});
-
 const statusVariant: Record<Candidate["status"], "default" | "success" | "destructive"> = {
   Pending: "default",
   Accepted: "success",
@@ -64,66 +48,48 @@ const statusVariant: Record<Candidate["status"], "default" | "success" | "destru
 };
 
 const tabs: Array<{ key: TabKey; label: string }> = [
-  { key: "detail", label: "Detail" },
-  { key: "mail", label: "Auto Mail Sender" },
-  { key: "score", label: "Score Assigner" },
-  { key: "note", label: "Note" },
+  { key: "overview", label: "Overview" },
+  { key: "mail", label: "Auto Mail" },
+  { key: "score", label: "Score" },
+  { key: "notes", label: "Notes" },
 ];
 
 function normalizeQuestionnaire(payload: unknown): LadderMap {
   if (!payload || typeof payload !== "object") return {};
-  const candidate = payload as { questions?: unknown };
-  const raw = candidate.questions;
-
   const result: LadderMap = {};
 
   const addEntry = (entry: LadderQuestion) => {
     if (!result[entry.topic]) {
-      result[entry.topic] = defaultBuckets();
+      result[entry.topic] = { easy: [], medium: [], hard: [] };
     }
     result[entry.topic][entry.difficulty].push(entry.question);
   };
 
+  const raw = (payload as { questions?: unknown }).questions;
+
   if (Array.isArray(raw)) {
-    raw
-      .map((item) => {
-        if (!item || typeof item !== "object") return null;
-        const maybe = item as { topic?: unknown; difficulty?: unknown; question?: unknown };
-        if (typeof maybe.topic !== "string" || typeof maybe.question !== "string") return null;
-
-        const difficulty =
-          maybe.difficulty === "easy" || maybe.difficulty === "medium" || maybe.difficulty === "hard"
-            ? maybe.difficulty
-            : "medium";
-
-        return { topic: maybe.topic, difficulty, question: maybe.question };
-      })
-      .filter((item): item is LadderQuestion => Boolean(item))
-      .forEach(addEntry);
-
+    raw.forEach((item) => {
+      if (!item || typeof item !== "object") return;
+      const q = item as { topic?: unknown; difficulty?: unknown; question?: unknown };
+      if (typeof q.topic !== "string" || typeof q.question !== "string") return;
+      const difficulty = q.difficulty === "easy" || q.difficulty === "hard" || q.difficulty === "medium" ? q.difficulty : "medium";
+      addEntry({ topic: q.topic, difficulty, question: q.question });
+    });
     return result;
   }
 
-  if (!raw || typeof raw !== "object") return {};
+  if (!raw || typeof raw !== "object") return result;
 
-  for (const [topic, value] of Object.entries(raw as Record<string, unknown>)) {
-    if (!Array.isArray(value)) continue;
-    value
-      .map((item) => {
-        if (!item || typeof item !== "object") return null;
-        const maybe = item as { difficulty?: unknown; question?: unknown };
-        if (typeof maybe.question !== "string") return null;
-
-        const difficulty =
-          maybe.difficulty === "easy" || maybe.difficulty === "medium" || maybe.difficulty === "hard"
-            ? maybe.difficulty
-            : "medium";
-
-        return { topic, difficulty, question: maybe.question };
-      })
-      .filter((item): item is LadderQuestion => Boolean(item))
-      .forEach(addEntry);
-  }
+  Object.entries(raw as Record<string, unknown>).forEach(([topic, list]) => {
+    if (!Array.isArray(list)) return;
+    list.forEach((item) => {
+      if (!item || typeof item !== "object") return;
+      const q = item as { difficulty?: unknown; question?: unknown };
+      if (typeof q.question !== "string") return;
+      const difficulty = q.difficulty === "easy" || q.difficulty === "hard" || q.difficulty === "medium" ? q.difficulty : "medium";
+      addEntry({ topic, difficulty, question: q.question });
+    });
+  });
 
   return result;
 }
@@ -133,22 +99,21 @@ export default function ResumeDetailPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState<TabKey>("detail");
+  const [activeTab, setActiveTab] = useState<TabKey>("overview");
   const [candidate, setCandidate] = useState<Candidate | null>(null);
   const [batch, setBatch] = useState<Batch | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [zoom, setZoom] = useState(1.1);
+  const [zoom, setZoom] = useState(1);
   const [scoreInput, setScoreInput] = useState("");
   const [noteInput, setNoteInput] = useState("");
   const [recipientEmail, setRecipientEmail] = useState("");
   const [mailBody, setMailBody] = useState("");
+  const [tabMessage, setTabMessage] = useState("");
 
   const [savingScore, setSavingScore] = useState(false);
   const [savingNote, setSavingNote] = useState(false);
-  const [tabMessage, setTabMessage] = useState("");
-
   const [ladderQuestions, setLadderQuestions] = useState<LadderMap>({});
   const [questionLoading, setQuestionLoading] = useState(false);
   const [questionError, setQuestionError] = useState("");
@@ -173,11 +138,12 @@ export default function ResumeDetailPage() {
         batchApi.getOne(batch_id),
       ]);
       const fetched = candidateRes.candidate as Candidate;
-      setBatch(batchRes.batch as Batch);
       setCandidate(fetched);
+      setBatch(batchRes.batch as Batch);
       setScoreInput(fetched.score === null ? "" : String(fetched.score));
       setNoteInput(fetched.note ?? "");
-      setMailBody(`Hi ${fetched.name},\n\nThank you for interviewing with us. Here is your update regarding this process.\n\nRegards,\nHiring Team`);
+      setMailBody(`Hi ${fetched.name},\n\nThanks for your time in our process. Here is your update.\n\nRegards,\nHiring Team`);
+      setRecipientEmail("");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to load candidate");
     } finally {
@@ -191,54 +157,48 @@ export default function ResumeDetailPage() {
     return `${base}#toolbar=1&navpanes=0&zoom=${Math.round(zoom * 100)}`;
   }, [candidate?.resume_url, zoom]);
 
+  const skillCoverage = useMemo(() => {
+    if (!candidate || !batch) return 0;
+    const candidateSkills = new Set((candidate.skills ?? []).map((skill) => skill.toLowerCase()));
+    const requiredSkills = (batch.requiredSkills ?? []).map((skill) => skill.toLowerCase());
+    if (requiredSkills.length === 0) return 100;
+    const matchCount = requiredSkills.filter((skill) => candidateSkills.has(skill)).length;
+    return Math.round((matchCount / requiredSkills.length) * 100);
+  }, [candidate, batch]);
+
+  const claimsCount = useMemo(() => {
+    if (!candidate?.experience) return 0;
+    return candidate.experience.reduce((sum, item) => sum + (item.claims?.length ?? 0), 0);
+  }, [candidate]);
+
   const handleGenerateLadder = async () => {
     if (!candidate || !batch) return;
     setQuestionLoading(true);
     setQuestionError("");
-    setTabMessage("");
     try {
-      const normalizedCandidateSkills = (candidate.skills ?? []).map((skill) => skill.toLowerCase());
-      const normalizedRequiredSkills = (batch.requiredSkills ?? []).map((skill) => skill.toLowerCase());
-      const skills = Array.from(new Set([...normalizedRequiredSkills, ...normalizedCandidateSkills]));
-
-      const claims = (candidate.experience ?? [])
-        .flatMap((entry) => entry.claims ?? [])
-        .filter((claim): claim is string => typeof claim === "string" && claim.trim().length > 0);
-
-      const data = await candidateApi.generateQuestionnaire({
-        skills,
-        claims,
-        candidate,
-        batch,
-      });
-      const normalized = normalizeQuestionnaire(data.questionnaire);
-      if (Object.keys(normalized).length === 0) {
-        setQuestionError("No questions were generated. Try again.");
-      }
-      setLadderQuestions(normalized);
+      const skills = Array.from(new Set([...(batch.requiredSkills ?? []), ...(candidate.skills ?? [])]));
+      const claims = (candidate.experience ?? []).flatMap((exp) => exp.claims ?? []);
+      const data = await candidateApi.generateQuestionnaire({ skills, claims, candidate, batch });
+      setLadderQuestions(normalizeQuestionnaire(data.questionnaire));
     } catch (err: unknown) {
-      setQuestionError(err instanceof Error ? err.message : "Failed to generate ladder questions");
+      setQuestionError(err instanceof Error ? err.message : "Failed to generate questions");
     } finally {
       setQuestionLoading(false);
     }
   };
 
   const handleSaveScore = async (status?: Candidate["status"]) => {
-    if (!candidate || !batch_id || !candidate_id) return;
-    const parsedScore = Number(scoreInput);
-    if (!Number.isFinite(parsedScore) || parsedScore < 0 || parsedScore > 100) {
+    if (!batch_id || !candidate_id) return;
+    const parsed = Number(scoreInput);
+    if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100) {
       setTabMessage("Score must be between 0 and 100.");
       return;
     }
-
     setSavingScore(true);
     setTabMessage("");
     try {
-      await candidateApi.update(batch_id, candidate_id, {
-        score: parsedScore,
-        status,
-      });
-      setTabMessage("Score updated successfully.");
+      await candidateApi.update(batch_id, candidate_id, { score: parsed, status });
+      setTabMessage("Score updated.");
       await fetchCandidate();
     } catch (err: unknown) {
       setTabMessage(err instanceof Error ? err.message : "Failed to update score");
@@ -248,7 +208,7 @@ export default function ResumeDetailPage() {
   };
 
   const handleSaveNote = async () => {
-    if (!candidate || !batch_id || !candidate_id) return;
+    if (!batch_id || !candidate_id) return;
     setSavingNote(true);
     setTabMessage("");
     try {
@@ -263,277 +223,206 @@ export default function ResumeDetailPage() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center text-muted-foreground">
-        Loading candidate profile...
-      </div>
-    );
+    return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Loading candidate...</div>;
   }
 
-  if (error || !candidate) {
+  if (error || !candidate || !batch) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4">
         <p className="text-destructive">{error || "Candidate not found"}</p>
-        <Button variant="outline" onClick={() => navigate(-1)}>
-          Go Back
-        </Button>
+        <Button variant="outline" onClick={() => navigate(-1)}>Go Back</Button>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b">
-        <div className="max-w-6xl mx-auto px-4 py-4 flex items-center gap-3">
+    <div className="app-shell">
+      <header className="sticky top-0 z-30 border-b bg-background">
+        <div className="mx-auto flex w-full max-w-7xl items-center gap-3 px-4 py-4 sm:px-6 lg:px-8">
           <Button variant="ghost" size="sm" onClick={() => navigate(`/batch/${batch_id}`)}>
-            <ArrowLeft className="size-4" />
-            Back
+            <ArrowLeft className="size-4" /> Back
           </Button>
           <div className="flex items-center gap-2">
-            <Layers className="size-5" />
-            <span className="font-semibold text-lg">Candidate Profile</span>
+            <div className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
+              <Layers className="size-5" />
+            </div>
+            <span className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Candidate Workspace</span>
           </div>
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 py-8 space-y-6">
-        <Card className="overflow-hidden">
-          <CardHeader className="border-b bg-secondary/30">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <CardTitle className="text-2xl">{candidate.name}</CardTitle>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Uploaded {new Date(candidate.createdAt).toLocaleString()}
-                </p>
+      <main className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_430px] lg:px-8">
+        <section className="space-y-4">
+          <Card className="surface-card rounded-2xl border-border/70">
+            <CardContent className="p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h1 className="text-2xl font-bold text-foreground">{candidate.name}</h1>
+                  <p className="mt-1 text-sm text-muted-foreground">Resume ID: {candidate.resume_id}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge variant={statusVariant[candidate.status]}>{candidate.status}</Badge>
+                  <span className="rounded-md border border-border/70 bg-secondary px-2 py-1 text-xs text-foreground">Score: {candidate.score ?? "N/A"}</span>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <Badge variant={statusVariant[candidate.status]}>{candidate.status}</Badge>
-                <Badge variant="default">Score: {candidate.score ?? "N/A"}</Badge>
+              <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                <div className="metric-tile p-3">
+                  <p className="text-xs uppercase tracking-wide text-muted-foreground">Skill Coverage</p>
+                  <p className="text-xl font-semibold text-foreground">{skillCoverage}%</p>
+                </div>
+                <div className="metric-tile p-3">
+                  <p className="text-xs uppercase tracking-wide text-muted-foreground">Extracted Skills</p>
+                  <p className="text-xl font-semibold text-foreground">{candidate.skills.length}</p>
+                </div>
+                <div className="metric-tile p-3">
+                  <p className="text-xs uppercase tracking-wide text-muted-foreground">Experience Claims</p>
+                  <p className="text-xl font-semibold text-foreground">{claimsCount}</p>
+                </div>
               </div>
-            </div>
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b p-3">
-              <div className="flex items-center gap-2">
-                <Button size="sm" variant="outline" onClick={() => setZoom((z) => Math.max(0.5, z - 0.1))}>
-                  <Minus className="size-4" />
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => setZoom(1)}>
-                  <RefreshCcw className="size-4" />
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => setZoom((z) => Math.min(2.5, z + 0.1))}>
-                  <Plus className="size-4" />
-                </Button>
-                <span className="text-sm text-muted-foreground">Zoom: {Math.round(zoom * 100)}%</span>
-              </div>
-              <Button asChild size="sm" variant="secondary">
-                <a href={candidate.resume_url} target="_blank" rel="noreferrer">
-                  <FileText className="size-4" />
-                  Open Resume
-                </a>
+            </CardContent>
+          </Card>
+
+          <div className="flex flex-wrap gap-2 border-b border-border/70 pb-3">
+            {tabs.map((tab) => (
+              <Button
+                key={tab.key}
+                size="sm"
+                variant={activeTab === tab.key ? "default" : "outline"}
+                onClick={() => {
+                  setActiveTab(tab.key);
+                  setTabMessage("");
+                }}
+              >
+                {tab.label}
               </Button>
-            </div>
-            <div className="h-[60vh] bg-muted/20">
-              <iframe
-                src={viewerUrl}
-                title="Candidate Resume"
-                className="h-full w-full"
-              />
-            </div>
-          </CardContent>
-        </Card>
+            ))}
+          </div>
 
-        <div className="flex flex-wrap gap-2 border-b pb-3">
-          {tabs.map((tab) => (
-            <Button
-              key={tab.key}
-              size="sm"
-              variant={activeTab === tab.key ? "default" : "outline"}
-              onClick={() => {
-                setTabMessage("");
-                setActiveTab(tab.key);
-              }}
-            >
-              {tab.label}
-            </Button>
-          ))}
-        </div>
-
-        {activeTab === "detail" && (
-          <div className="space-y-5">
-            <Card>
+          {activeTab === "overview" && (
+            <Card className="surface-card rounded-2xl border-border/70">
               <CardHeader>
-                <CardTitle className="text-base">Candidate Details</CardTitle>
+                <CardTitle className="text-base flex items-center gap-2"><Sparkles className="size-4" />Model Overview</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-3">
-                <p className="text-sm">
-                  <span className="text-muted-foreground">Resume ID:</span> {candidate.resume_id}
-                </p>
-                <p className="text-sm">
-                  <span className="text-muted-foreground">Status:</span> {candidate.status}
-                </p>
-                <p className="text-sm">
-                  <span className="text-muted-foreground">Current Score:</span> {candidate.score ?? "N/A"}
-                </p>
-                <p className="text-sm text-muted-foreground">Skills</p>
-                <div className="flex flex-wrap gap-2">
-                  {candidate.skills.length > 0 ? (
-                    candidate.skills.map((skill) => (
-                      <span key={skill} className="text-xs bg-secondary px-2.5 py-1 rounded-full">
-                        {skill}
-                      </span>
-                    ))
-                  ) : (
-                    <span className="text-sm text-muted-foreground">No extracted skills yet.</span>
+              <CardContent className="space-y-4">
+                <div>
+                  <p className="mb-2 text-sm font-semibold text-foreground">Required Skills</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(batch.requiredSkills ?? []).map((skill) => {
+                      const matched = candidate.skills.map((s) => s.toLowerCase()).includes(skill.toLowerCase());
+                      return (
+                        <span key={skill} className={`rounded-full border px-2 py-0.5 text-xs ${matched ? "border-primary/40 bg-primary/10 text-primary" : "border-border/70 bg-secondary/60 text-muted-foreground"}`}>
+                          {skill}
+                        </span>
+                      );
+                    })}
+                    {(batch.requiredSkills ?? []).length === 0 && <span className="text-sm text-muted-foreground">No required skills configured.</span>}
+                  </div>
+                </div>
+
+                <div>
+                  <p className="mb-2 text-sm font-semibold text-foreground">Extracted Candidate Skills</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {candidate.skills.map((skill) => (
+                      <span key={skill} className="rounded-full border border-border/70 bg-secondary/60 px-2 py-0.5 text-xs text-foreground">{skill}</span>
+                    ))}
+                    {candidate.skills.length === 0 && <span className="text-sm text-muted-foreground">No extracted skills yet.</span>}
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-border/70 bg-secondary/20 p-4">
+                  <p className="mb-2 text-sm font-semibold text-foreground">Interview Question Ladder</p>
+                  <Button onClick={handleGenerateLadder} disabled={questionLoading || candidate.skills.length === 0}>
+                    {questionLoading ? "Generating..." : "Generate Questions"}
+                  </Button>
+                  {questionError && <p className="mt-2 text-sm text-destructive">{questionError}</p>}
+
+                  {Object.keys(ladderQuestions).length > 0 && (
+                    <div className="mt-3 space-y-3">
+                      {Object.entries(ladderQuestions).map(([topic, grouped]) => (
+                        <div key={topic} className="rounded-lg border border-border/70 bg-background p-3">
+                          <p className="font-semibold text-sm text-foreground">{topic}</p>
+                          <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                            {(["easy", "medium", "hard"] as const).map((level) => (
+                              <div key={level} className="rounded-md border border-border/60 p-2">
+                                <p className="mb-1 text-[11px] uppercase tracking-wide text-muted-foreground">{level}</p>
+                                <ul className="space-y-1">
+                                  {grouped[level].map((q, idx) => (
+                                    <li key={`${topic}-${level}-${idx}`} className="text-xs leading-5 text-foreground">{q}</li>
+                                  ))}
+                                  {grouped[level].length === 0 && <li className="text-xs text-muted-foreground">No questions</li>}
+                                </ul>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   )}
                 </div>
               </CardContent>
             </Card>
+          )}
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base flex items-center gap-2">
-                  <Sparkles className="size-4" />
-                  Generate Ladder Questions
-                </CardTitle>
-              </CardHeader>
+          {activeTab === "mail" && (
+            <Card className="surface-card rounded-2xl border-border/70">
+              <CardHeader><CardTitle className="text-base flex items-center gap-2"><Mail className="size-4" />Auto Mail Sender</CardTitle></CardHeader>
               <CardContent className="space-y-3">
-                <p className="text-sm text-muted-foreground">
-                  Generate easy, medium, and hard interview questions from extracted candidate skills.
-                </p>
-                <Button onClick={handleGenerateLadder} disabled={questionLoading || candidate.skills.length === 0 || !batch}>
-                  {questionLoading ? "Generating..." : "Generate Questions"}
-                </Button>
-                {questionError && <p className="text-sm text-destructive">{questionError}</p>}
-
-                {Object.keys(ladderQuestions).length > 0 && (
-                  <div className="space-y-4 pt-2">
-                    {Object.entries(ladderQuestions).map(([topic, groupedQuestions]) => (
-                      <div key={topic} className="rounded-md border p-3">
-                        <h3 className="font-semibold text-sm mb-2">{topic}</h3>
-                        <div className="space-y-3">
-                          {(["easy", "medium", "hard"] as const).map((difficulty) => {
-                            const questions = groupedQuestions[difficulty];
-                            if (!questions.length) return null;
-
-                            return (
-                              <div key={`${topic}-${difficulty}`} className="rounded-md border bg-secondary/20 p-3">
-                                <p className="uppercase text-[11px] tracking-wide text-muted-foreground mb-2">
-                                  {difficulty}
-                                </p>
-                                <ul className="space-y-2">
-                                  {questions.map((question, idx) => (
-                                    <li
-                                      key={`${topic}-${difficulty}-${idx}`}
-                                      className="flex flex-wrap items-start justify-between gap-2 text-sm"
-                                    >
-                                      <span className="flex-1">{question}</span>
-                                      <Button type="button" size="sm" variant="outline">
-                                        Begin Ladder
-                                      </Button>
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <Input placeholder="Recipient email" value={recipientEmail} onChange={(e) => setRecipientEmail(e.target.value)} />
+                <textarea rows={9} value={mailBody} onChange={(e) => setMailBody(e.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+                <Button onClick={() => setTabMessage("Mail draft prepared. Connect mail provider to send.")}> <Send className="size-4" /> Prepare Mail </Button>
               </CardContent>
             </Card>
-          </div>
-        )}
+          )}
 
-        {activeTab === "mail" && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <Mail className="size-4" />
-                Auto Mail Sender
+          {activeTab === "score" && (
+            <Card className="surface-card rounded-2xl border-border/70">
+              <CardHeader><CardTitle className="text-base">Score Assigner</CardTitle></CardHeader>
+              <CardContent className="space-y-4">
+                <Input type="number" min={0} max={100} value={scoreInput} onChange={(e) => setScoreInput(e.target.value)} />
+                <div className="flex flex-wrap gap-2">
+                  <Button onClick={() => handleSaveScore()} disabled={savingScore}>{savingScore ? "Saving..." : "Save Score"}</Button>
+                  <Button variant="outline" onClick={() => handleSaveScore("Accepted")} disabled={savingScore}>Save + Accept</Button>
+                  <Button variant="outline" onClick={() => handleSaveScore("Rejected")} disabled={savingScore}>Save + Reject</Button>
+                  <Button variant="outline" onClick={() => handleSaveScore("Pending")} disabled={savingScore}>Save + Pending</Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {activeTab === "notes" && (
+            <Card className="surface-card rounded-2xl border-border/70">
+              <CardHeader><CardTitle className="text-base">Interviewer Notes</CardTitle></CardHeader>
+              <CardContent className="space-y-3">
+                <textarea rows={9} value={noteInput} onChange={(e) => setNoteInput(e.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" placeholder="Write interview notes..." />
+                <Button onClick={handleSaveNote} disabled={savingNote}>{savingNote ? "Saving..." : "Save Note"}</Button>
+              </CardContent>
+            </Card>
+          )}
+
+          {tabMessage && <p className="rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-primary">{tabMessage}</p>}
+        </section>
+
+        <aside className="lg:sticky lg:top-24 lg:h-[calc(100vh-7rem)]">
+          <Card className="surface-card flex h-full flex-col overflow-hidden rounded-2xl border-border/70">
+            <CardHeader className="border-b border-border/70 bg-secondary/20">
+              <CardTitle className="flex items-center justify-between gap-2 text-base">
+                <span className="inline-flex items-center gap-2"><FileText className="size-4" /> Resume</span>
+                <Button size="sm" variant="outline" onClick={() => setZoom(1)}><RefreshCcw className="size-4" /></Button>
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3">
-              <Input
-                placeholder="Recipient email"
-                value={recipientEmail}
-                onChange={(e) => setRecipientEmail(e.target.value)}
-              />
-              <textarea
-                value={mailBody}
-                onChange={(e) => setMailBody(e.target.value)}
-                rows={8}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                placeholder="Compose automated interview email..."
-              />
-              <Button
-                type="button"
-                onClick={() => setTabMessage("Mail draft prepared. Connect your mail provider to send automatically.")}
-              >
-                <Send className="size-4" />
-                Prepare Auto Mail
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-
-        {activeTab === "score" && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Score Assigner</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <p className="text-sm text-muted-foreground">Set score from 0 to 100.</p>
-                <Input
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={scoreInput}
-                  onChange={(e) => setScoreInput(e.target.value)}
-                />
+            <CardContent className="flex h-full flex-col gap-3 p-3">
+              <div className="flex items-center gap-2 rounded-lg border border-border/70 bg-background p-2 text-xs text-muted-foreground">
+                <span>Zoom</span>
+                <input type="range" min={50} max={180} value={Math.round(zoom * 100)} onChange={(e) => setZoom(Number(e.target.value) / 100)} className="w-full" />
+                <span>{Math.round(zoom * 100)}%</span>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <Button onClick={() => handleSaveScore()} disabled={savingScore}>
-                  {savingScore ? "Saving..." : "Save Score"}
-                </Button>
-                <Button variant="outline" onClick={() => handleSaveScore("Accepted")} disabled={savingScore}>
-                  Save + Mark Accepted
-                </Button>
-                <Button variant="outline" onClick={() => handleSaveScore("Rejected")} disabled={savingScore}>
-                  Save + Mark Rejected
-                </Button>
-                <Button variant="outline" onClick={() => handleSaveScore("Pending")} disabled={savingScore}>
-                  Save + Mark Pending
-                </Button>
+              <div className="min-h-[60vh] flex-1 overflow-hidden rounded-xl border border-border/80 bg-secondary/20">
+                <iframe src={viewerUrl} title="Candidate Resume" className="h-full w-full" />
               </div>
+              <a href={candidate.resume_url} target="_blank" rel="noreferrer" className="text-center text-xs font-medium text-primary hover:underline">Open in new tab</a>
             </CardContent>
           </Card>
-        )}
-
-        {activeTab === "note" && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Interviewer Notes</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <textarea
-                rows={8}
-                value={noteInput}
-                onChange={(e) => setNoteInput(e.target.value)}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                placeholder="Write interview notes here..."
-              />
-              <Button onClick={handleSaveNote} disabled={savingNote}>
-                {savingNote ? "Saving..." : "Save Note"}
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-
-        {tabMessage && <p className="text-sm text-muted-foreground">{tabMessage}</p>}
+        </aside>
       </main>
     </div>
   );

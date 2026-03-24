@@ -45,79 +45,168 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --radius: 0.9rem;
+
+  --color-vintage-grape-50: #f2eff6;
+  --color-vintage-grape-100: #e4dfec;
+  --color-vintage-grape-200: #c9bfd9;
+  --color-vintage-grape-300: #af9fc6;
+  --color-vintage-grape-400: #947eb4;
+  --color-vintage-grape-500: #795ea1;
+  --color-vintage-grape-600: #614b81;
+  --color-vintage-grape-700: #493960;
+  --color-vintage-grape-800: #302640;
+  --color-vintage-grape-900: #181320;
+  --color-vintage-grape-950: #110d16;
+
+  --color-midnight-violet-50: #f2eff5;
+  --color-midnight-violet-100: #e5dfec;
+  --color-midnight-violet-200: #cbc0d8;
+  --color-midnight-violet-300: #b1a0c5;
+  --color-midnight-violet-400: #9781b1;
+  --color-midnight-violet-500: #7d619e;
+  --color-midnight-violet-600: #644e7e;
+  --color-midnight-violet-700: #4b3a5f;
+  --color-midnight-violet-800: #32273f;
+  --color-midnight-violet-900: #191320;
+  --color-midnight-violet-950: #120e16;
+
+  --color-shadow-grey-50: #f3f1f3;
+  --color-shadow-grey-100: #e7e4e7;
+  --color-shadow-grey-200: #cfc9cf;
+  --color-shadow-grey-300: #b7aeb7;
+  --color-shadow-grey-400: #9f939f;
+  --color-shadow-grey-500: #877887;
+  --color-shadow-grey-600: #6c606c;
+  --color-shadow-grey-700: #514851;
+  --color-shadow-grey-800: #363036;
+  --color-shadow-grey-900: #1b181b;
+  --color-shadow-grey-950: #131113;
+
+  --color-honey-bronze-50: #fdf5e8;
+  --color-honey-bronze-100: #fbebd0;
+  --color-honey-bronze-200: #f6d7a2;
+  --color-honey-bronze-300: #f2c373;
+  --color-honey-bronze-400: #eeb044;
+  --color-honey-bronze-500: #e99c16;
+  --color-honey-bronze-600: #bb7d11;
+  --color-honey-bronze-700: #8c5d0d;
+  --color-honey-bronze-800: #5d3e09;
+  --color-honey-bronze-900: #2f1f04;
+  --color-honey-bronze-950: #211603;
+
+  --color-spicy-paprika-50: #fdede7;
+  --color-spicy-paprika-100: #fbdbd0;
+  --color-spicy-paprika-200: #f8b6a0;
+  --color-spicy-paprika-300: #f49271;
+  --color-spicy-paprika-400: #f16d41;
+  --color-spicy-paprika-500: #ed4912;
+  --color-spicy-paprika-600: #be3a0e;
+  --color-spicy-paprika-700: #8e2c0b;
+  --color-spicy-paprika-800: #5f1d07;
+  --color-spicy-paprika-900: #2f0f04;
+  --color-spicy-paprika-950: #210a02;
+
+  --background: var(--color-vintage-grape-50);
+  --foreground: var(--color-shadow-grey-900);
+  --card: rgba(242, 239, 246, 0.88);
+  --card-foreground: var(--color-shadow-grey-950);
+  --popover: #ffffff;
+  --popover-foreground: var(--color-shadow-grey-950);
+  --primary: var(--color-midnight-violet-700);
+  --primary-foreground: #ffffff;
+  --secondary: var(--color-vintage-grape-100);
+  --secondary-foreground: var(--color-midnight-violet-800);
+  --muted: var(--color-shadow-grey-100);
+  --muted-foreground: var(--color-shadow-grey-700);
+  --accent: var(--color-honey-bronze-200);
+  --accent-foreground: var(--color-honey-bronze-900);
+  --destructive: var(--color-spicy-paprika-600);
+  --border: rgba(73, 57, 96, 0.18);
+  --input: rgba(73, 57, 96, 0.22);
+  --ring: var(--color-midnight-violet-400);
+  --chart-1: var(--color-midnight-violet-500);
+  --chart-2: var(--color-honey-bronze-500);
+  --chart-3: var(--color-spicy-paprika-400);
+  --chart-4: var(--color-vintage-grape-400);
+  --chart-5: var(--color-shadow-grey-500);
+  --sidebar: var(--color-midnight-violet-900);
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: var(--color-honey-bronze-500);
+  --sidebar-primary-foreground: var(--color-honey-bronze-950);
+  --sidebar-accent: var(--color-midnight-violet-700);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgba(229, 223, 236, 0.2);
+  --sidebar-ring: var(--color-honey-bronze-300);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: var(--color-vintage-grape-950);
+  --foreground: var(--color-vintage-grape-50);
+  --card: rgba(24, 19, 32, 0.86);
+  --card-foreground: var(--color-vintage-grape-50);
+  --popover: var(--color-midnight-violet-900);
+  --popover-foreground: var(--color-vintage-grape-50);
+  --primary: var(--color-honey-bronze-400);
+  --primary-foreground: var(--color-honey-bronze-950);
+  --secondary: var(--color-midnight-violet-800);
+  --secondary-foreground: var(--color-vintage-grape-50);
+  --muted: var(--color-midnight-violet-800);
+  --muted-foreground: var(--color-shadow-grey-300);
+  --accent: var(--color-midnight-violet-700);
+  --accent-foreground: var(--color-vintage-grape-50);
+  --destructive: var(--color-spicy-paprika-400);
+  --border: rgba(229, 223, 236, 0.18);
+  --input: rgba(229, 223, 236, 0.24);
+  --ring: var(--color-honey-bronze-300);
+  --chart-1: var(--color-honey-bronze-300);
+  --chart-2: var(--color-vintage-grape-300);
+  --chart-3: var(--color-spicy-paprika-300);
+  --chart-4: var(--color-shadow-grey-300);
+  --chart-5: var(--color-midnight-violet-300);
+  --sidebar: var(--color-midnight-violet-950);
+  --sidebar-foreground: var(--color-vintage-grape-50);
+  --sidebar-primary: var(--color-honey-bronze-400);
+  --sidebar-primary-foreground: var(--color-honey-bronze-950);
+  --sidebar-accent: var(--color-midnight-violet-800);
+  --sidebar-accent-foreground: var(--color-vintage-grape-50);
+  --sidebar-border: rgba(242, 239, 246, 0.16);
+  --sidebar-ring: var(--color-honey-bronze-300);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
+    font-family: "Roboto", sans-serif;
+    background-color: var(--color-vintage-grape-50);
+    letter-spacing: 0.01em;
+  }
+}
+
+@layer utilities {
+  .app-shell {
+    @apply min-h-screen;
+  }
+
+  .surface-card {
+    @apply border bg-card text-card-foreground shadow-sm;
+    box-shadow: 0 2px 8px rgba(17, 13, 22, 0.08);
+  }
+
+  .metric-tile {
+    @apply rounded-2xl border p-4;
+    background-color: rgba(229, 223, 236, 0.58);
+  }
+
+  .soft-glow {
+    box-shadow: 0 0 0 1px rgba(73, 57, 96, 0.16), 0 3px 10px rgba(73, 57, 96, 0.15);
   }
 }

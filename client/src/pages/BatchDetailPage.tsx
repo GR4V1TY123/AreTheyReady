@@ -4,13 +4,8 @@ import { useAuth } from "../context/AuthContext";
 import { batchApi } from "../api";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { ArrowLeft, Upload, FileText, Layers } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ArrowLeft, Upload, Layers, MousePointerClick } from "lucide-react";
 
 interface Resume {
   resume_id: string;
@@ -33,12 +28,6 @@ interface Batch {
   resumes: Resume[];
 }
 
-const statusVariant: Record<Resume["status"], "default" | "success" | "destructive"> = {
-  Pending: "default",
-  Accepted: "success",
-  Rejected: "destructive",
-};
-
 export default function BatchDetailPage() {
   const { batch_id } = useParams<{ batch_id: string }>();
   const { user } = useAuth();
@@ -58,14 +47,17 @@ export default function BatchDetailPage() {
       navigate("/login");
       return;
     }
-    if (batch_id) fetchBatch();
+    if (batch_id) {
+      void fetchBatch();
+    }
   }, [user, batch_id]);
 
   const fetchBatch = async () => {
+    if (!batch_id) return;
     setLoading(true);
     setError("");
     try {
-      const data = await batchApi.getOne(batch_id!);
+      const data = await batchApi.getOne(batch_id);
       setBatch(data.batch);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to load batch");
@@ -75,23 +67,27 @@ export default function BatchDetailPage() {
   };
 
   const handleUpload = async (files: FileList | null) => {
-    if (!files || files.length === 0) return;
+    if (!files || files.length === 0 || !batch_id) return;
     const fileArray = Array.from(files);
+
     if (fileArray.length > 15) {
       setUploadError("You can upload at most 15 files at a time.");
       return;
     }
-    const nonPdf = fileArray.find((f) => f.type !== "application/pdf");
+
+    const nonPdf = fileArray.find((file) => file.type !== "application/pdf");
     if (nonPdf) {
       setUploadError("Only PDF files are accepted.");
       return;
     }
+
     setUploadError("");
     setUploadSuccess("");
     setUploading(true);
+
     try {
-      await batchApi.uploadFiles(batch_id!, fileArray);
-      setUploadSuccess(`${fileArray.length} file(s) queued for processing.`);
+      await batchApi.uploadFiles(batch_id, fileArray);
+      setUploadSuccess(`${fileArray.length} file(s) uploaded.`);
       await fetchBatch();
     } catch (err: unknown) {
       setUploadError(err instanceof Error ? err.message : "Upload failed");
@@ -102,81 +98,61 @@ export default function BatchDetailPage() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center text-muted-foreground">
-        Loading batch…
-      </div>
-    );
+    return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Loading batch...</div>;
   }
 
   if (error || !batch) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4">
         <p className="text-destructive">{error || "Batch not found"}</p>
-        <Button variant="outline" onClick={() => navigate("/dashboard")}>
-          Back to Dashboard
-        </Button>
+        <Button variant="outline" onClick={() => navigate("/dashboard")}>Back to Dashboard</Button>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="border-b">
-        <div className="max-w-5xl mx-auto px-4 py-4 flex items-center gap-3">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => navigate("/dashboard")}
-          >
+    <div className="app-shell">
+      <header className="sticky top-0 z-20 border-b bg-background">
+        <div className="mx-auto flex w-full max-w-7xl items-center gap-3 px-4 py-4 sm:px-6 lg:px-8">
+          <Button variant="ghost" size="sm" onClick={() => navigate("/dashboard")}>
             <ArrowLeft className="size-4" />
             Back
           </Button>
           <div className="flex items-center gap-2">
-            <Layers className="size-5" />
-            <span className="font-semibold text-lg">AreTheyReady</span>
+            <div className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
+              <Layers className="size-5" />
+            </div>
+            <span className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Batch Details</span>
           </div>
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-4 py-8 space-y-6">
-        {/* Batch Info */}
-        <div>
-          <div className="flex items-center gap-3 mb-1">
-            <h1 className="text-2xl font-bold">{batch.batchName}</h1>
-            <span
-              className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                batch.completed
-                  ? "bg-green-100 text-green-700"
-                  : "bg-yellow-100 text-yellow-700"
-              }`}
-            >
-              {batch.completed ? "Completed" : "Active"}
-            </span>
+      <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+        <section className="surface-card rounded-2xl p-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-bold text-foreground">{batch.batchName}</h1>
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{batch.description}</p>
+              <p className="mt-3 text-sm text-muted-foreground">Created {new Date(batch.createdAt).toLocaleDateString()}</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge variant={batch.completed ? "success" : "warning"}>{batch.completed ? "Completed" : "Active"}</Badge>
+              <div className="rounded-lg border border-border/70 bg-secondary px-3 py-2 text-sm font-medium text-foreground">
+                {batch.resumes.length}/{batch.capacity}
+              </div>
+            </div>
           </div>
-          <p className="text-muted-foreground text-sm">{batch.description}</p>
-          <p className="text-sm mt-1">
-            Capacity:{" "}
-            <span className="font-medium">{batch.resumes.length}</span> /{" "}
-            <span className="font-medium">{batch.capacity}</span>
-          </p>
-        </div>
+        </section>
 
-        {/* Upload Section */}
-        <Card>
+        <Card className="surface-card rounded-2xl border-border/70">
           <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <Upload className="size-4" />
-              Upload Resumes
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Upload className="size-4" /> Upload Resumes
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              Upload PDF resumes (up to 15 files at once). They will be parsed and scored automatically.
-            </p>
             <div
-              className="border-2 border-dashed rounded-lg p-8 text-center cursor-pointer hover:border-primary transition-colors"
+              className="cursor-pointer rounded-xl border-2 border-dashed border-border/70 bg-secondary/30 p-8 text-center hover:border-primary/60"
               onClick={() => fileInputRef.current?.click()}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
@@ -184,105 +160,63 @@ export default function BatchDetailPage() {
                 handleUpload(e.dataTransfer.files);
               }}
             >
-              <Upload className="mx-auto size-8 text-muted-foreground mb-2" />
-              <p className="text-sm font-medium">
-                {uploading ? "Uploading…" : "Click or drag & drop PDFs here"}
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                PDF only · max 15 files
-              </p>
+              <Upload className="mx-auto mb-2 size-8 text-primary" />
+              <p className="text-sm font-medium">{uploading ? "Uploading..." : "Click or drag and drop PDF files here"}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Maximum 15 files per upload</p>
             </div>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/pdf"
-              multiple
-              className="hidden"
-              onChange={(e) => handleUpload(e.target.files)}
-            />
-            {uploadError && (
-              <p className="text-sm text-destructive">{uploadError}</p>
-            )}
-            {uploadSuccess && (
-              <p className="text-sm text-green-600">{uploadSuccess}</p>
-            )}
+            <input ref={fileInputRef} type="file" accept="application/pdf" multiple className="hidden" onChange={(e) => handleUpload(e.target.files)} />
+            {uploadError && <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{uploadError}</p>}
+            {uploadSuccess && <p className="rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-primary">{uploadSuccess}</p>}
           </CardContent>
         </Card>
 
-        {/* Resumes List */}
-        <div>
-          <h2 className="text-lg font-semibold mb-3">
-            Resumes ({batch.resumes.length})
-          </h2>
-
+        <section>
+          <h2 className="mb-3 text-xl font-semibold">Candidate Resumes ({batch.resumes.length})</h2>
           {batch.resumes.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground border rounded-lg">
-              <FileText className="mx-auto size-10 mb-3 opacity-30" />
-              <p>No resumes uploaded yet.</p>
-            </div>
+            <div className="surface-card rounded-2xl p-10 text-center text-muted-foreground">No resumes uploaded yet.</div>
           ) : (
-            <div className="space-y-3">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {batch.resumes.map((resume) => (
-                <Card key={resume.resume_id}>
-                  <CardContent className="py-4">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
-                          <FileText className="size-4 shrink-0 text-muted-foreground" />
-                          <span className="font-medium text-sm truncate">
-                            {resume.name}
-                          </span>
+                <button
+                  key={resume.resume_id}
+                  type="button"
+                  title={resume.name}
+                  onClick={() => navigate(`/batch/${batch.batch_id}/candidate/${resume.resume_id}`)}
+                  className="surface-card group relative overflow-hidden rounded-xl border-border/70 text-left transition-transform duration-150 hover:-translate-y-0.5 hover:border-primary/60"
+                >
+                  <div className="relative h-48 bg-secondary/20">
+                    <iframe
+                      src={`${resume.resume_url}#toolbar=0&navpanes=0&zoom=60`}
+                      title={resume.name}
+                      className="pointer-events-none h-full w-full"
+                    />
+                    <div className="pointer-events-none absolute inset-0 flex flex-col justify-between bg-[rgba(17,13,22,0.75)] p-3 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <Badge variant={resume.status === "Accepted" ? "success" : resume.status === "Rejected" ? "destructive" : "default"}>
+                            {resume.status}
+                          </Badge>
+                          <span className="rounded-md bg-white/20 px-2 py-0.5 text-xs">{resume.score ?? "N/A"}/100</span>
                         </div>
-                        {resume.note && (
-                          <p className="text-xs text-muted-foreground mt-1">{resume.note}</p>
-                        )}
-                        {resume.skills.length > 0 && (
-                          <div className="flex flex-wrap gap-1 mt-2">
-                            {resume.skills.slice(0, 6).map((skill) => (
-                              <span
-                                key={skill}
-                                className="text-xs bg-secondary text-secondary-foreground px-2 py-0.5 rounded-full"
-                              >
-                                {skill}
-                              </span>
-                            ))}
-                            {resume.skills.length > 6 && (
-                              <span className="text-xs text-muted-foreground">
-                                +{resume.skills.length - 6} more
-                              </span>
-                            )}
-                          </div>
-                        )}
+                        {resume.note && <p className="line-clamp-2 text-xs text-white/90">{resume.note}</p>}
+                        <p className="text-[11px] text-white/75">Uploaded {new Date(resume.createdAt).toLocaleDateString()}</p>
                       </div>
-                      <div className="flex flex-col items-end gap-2 shrink-0">
-                        <Badge variant={statusVariant[resume.status]}>
-                          {resume.status}
-                        </Badge>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() =>
-                            navigate(`/batch/${batch.batch_id}/candidate/${resume.resume_id}`)
-                          }
-                        >
-                          View Profile
-                        </Button>
-                        {resume.score !== null && (
-                          <span className="text-sm font-semibold">
-                            {resume.score}
-                            <span className="text-muted-foreground font-normal text-xs">
-                              /100
-                            </span>
-                          </span>
-                        )}
+                      <div className="flex items-center gap-1 text-xs font-medium text-white">
+                        <MousePointerClick className="size-3.5" />
+                        Click to open candidate page
                       </div>
                     </div>
-                  </CardContent>
-                </Card>
+                  </div>
+
+                  <div className="flex items-center justify-between border-t border-border/70 bg-card px-3 py-2">
+                    <p className="truncate text-sm font-semibold text-foreground">{resume.name}</p>
+                    <span className="text-xs text-muted-foreground">View</span>
+                  </div>
+                </button>
               ))}
             </div>
           )}
-        </div>
+        </section>
       </main>
     </div>
   );

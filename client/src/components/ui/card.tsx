@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils"
 function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("rounded-xl border bg-card text-card-foreground shadow", className)}
+      className={cn("rounded-2xl border border-border/70 bg-card text-card-foreground shadow-sm", className)}
       {...props}
     />
   )
@@ -12,7 +12,7 @@ function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
 
 function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("flex flex-col space-y-1.5 p-6", className)} {...props} />
+    <div className={cn("flex flex-col space-y-1.5 p-5 sm:p-6", className)} {...props} />
   )
 }
 
@@ -30,13 +30,13 @@ function CardDescription({ className, ...props }: React.HTMLAttributes<HTMLParag
 
 function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("p-6 pt-0", className)} {...props} />
+    <div className={cn("p-5 pt-0 sm:p-6 sm:pt-0", className)} {...props} />
   )
 }
 
 function CardFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("flex items-center p-6 pt-0", className)} {...props} />
+    <div className={cn("flex items-center p-5 pt-0 sm:p-6 sm:pt-0", className)} {...props} />
   )
 }
 
