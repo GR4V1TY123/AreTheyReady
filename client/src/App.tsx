@@ -6,11 +6,13 @@ import SignupPage from "./pages/SignupPage";
 import DashboardPage from "./pages/DashboardPage";
 import BatchDetailPage from "./pages/BatchDetailPage";
 import ResumeDetailPage from "./pages/ResumeDetailPage";
+import AppNavbar from "./components/AppNavbar";
 
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <AppNavbar />
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<LoginPage />} />

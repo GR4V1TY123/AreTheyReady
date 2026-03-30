@@ -34,7 +34,7 @@ export default function SignupPage() {
   return (
     <div className="app-shell flex min-h-screen items-center justify-center bg-background px-4 py-10">
       <section className="flex items-center justify-center px-4 py-10">
-        <Card className="surface-card w-full max-w-xl rounded-2xl border-border/70">
+        <Card className="surface-card w-md max-w-xl rounded-2xl border-border/70">
           <CardHeader className="text-center">
             <CardTitle className="text-4xl">Create Account</CardTitle>
             <CardDescription className="text-base">Start your hiring workspace</CardDescription>

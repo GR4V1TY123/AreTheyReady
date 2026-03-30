@@ -5,7 +5,7 @@ import { batchApi } from "../api";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, Upload, Layers, MousePointerClick } from "lucide-react";
+import { Upload, MousePointerClick } from "lucide-react";
 
 interface Resume {
   resume_id: string;
@@ -27,6 +27,25 @@ interface Batch {
   createdAt: string;
   resumes: Resume[];
 }
+
+const getResumeCardTone = (status: Resume["status"]) => {
+  if (status === "Accepted") {
+    return {
+      borderClass: "border-green-500 hover:border-green-900",
+      overlayClass: "bg-green-500",
+    };
+  }
+  if (status === "Rejected") {
+    return {
+      borderClass: "border-red-500 hover:border-red-900",
+      overlayClass: "bg-red-500",
+    };
+  }
+  return {
+    borderClass: "border-blue-300/80 hover:border-blue-900",
+    overlayClass: "bg-blue-500",
+  };
+};
 
 export default function BatchDetailPage() {
   const { batch_id } = useParams<{ batch_id: string }>();
@@ -112,63 +131,50 @@ export default function BatchDetailPage() {
 
   return (
     <div className="app-shell">
-      <header className="sticky top-0 z-20 border-b bg-background">
-        <div className="mx-auto flex w-full max-w-7xl items-center gap-3 px-4 py-4 sm:px-6 lg:px-8">
-          <Button variant="ghost" size="sm" onClick={() => navigate("/dashboard")}>
-            <ArrowLeft className="size-4" />
-            Back
-          </Button>
-          <div className="flex items-center gap-2">
-            <div className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
-              <Layers className="size-5" />
-            </div>
-            <span className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Batch Details</span>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-        <section className="surface-card rounded-2xl p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h1 className="text-3xl font-bold text-foreground">{batch.batchName}</h1>
-              <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{batch.description}</p>
-              <p className="mt-3 text-sm text-muted-foreground">Created {new Date(batch.createdAt).toLocaleDateString()}</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Badge variant={batch.completed ? "success" : "warning"}>{batch.completed ? "Completed" : "Active"}</Badge>
-              <div className="rounded-lg border border-border/70 bg-secondary px-3 py-2 text-sm font-medium text-foreground">
-                {batch.resumes.length}/{batch.capacity}
+      <main className="mr-auto ml-0 grid w-full max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[320px_minmax(0,1fr)] lg:px-8">
+        <aside className="space-y-10 lg:sticky lg:top-24 lg:self-start">
+          <section className="surface-card rounded-xl p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h1 className="text-3xl font-bold text-foreground">{batch.batchName}</h1>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">{batch.description}</p>
+                <p className="mt-3 text-sm text-muted-foreground">Created {new Date(batch.createdAt).toLocaleDateString()}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Badge variant={batch.completed ? "success" : "warning"}>{batch.completed ? "Completed" : "Active"}</Badge>
+                <div className="rounded-lg border border-border/70 bg-secondary px-3 py-2 text-sm font-medium text-foreground">
+                  {batch.resumes.length}/{batch.capacity}
+                </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        <Card className="surface-card rounded-2xl border-border/70">
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Upload className="size-4" /> Upload Resumes
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div
-              className="cursor-pointer rounded-xl border-2 border-dashed border-border/70 bg-secondary/30 p-8 text-center hover:border-primary/60"
-              onClick={() => fileInputRef.current?.click()}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault();
-                handleUpload(e.dataTransfer.files);
-              }}
-            >
-              <Upload className="mx-auto mb-2 size-8 text-primary" />
-              <p className="text-sm font-medium">{uploading ? "Uploading..." : "Click or drag and drop PDF files here"}</p>
-              <p className="mt-1 text-xs text-muted-foreground">Maximum 15 files per upload</p>
-            </div>
-            <input ref={fileInputRef} type="file" accept="application/pdf" multiple className="hidden" onChange={(e) => handleUpload(e.target.files)} />
-            {uploadError && <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{uploadError}</p>}
-            {uploadSuccess && <p className="rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-primary">{uploadSuccess}</p>}
-          </CardContent>
-        </Card>
+          <Card className="surface-card rounded-xl border-border/70">
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Upload className="size-4" /> Upload Resumes
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div
+                className="cursor-pointer rounded-xl border-2 border-dashed border-border/70 bg-secondary/30 p-8 text-center hover:border-primary/60"
+                onClick={() => fileInputRef.current?.click()}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  handleUpload(e.dataTransfer.files);
+                }}
+              >
+                <Upload className="mx-auto mb-2 size-8 text-primary" />
+                <p className="text-sm font-medium">{uploading ? "Uploading..." : "Click or drag and drop PDF files here"}</p>
+                <p className="mt-1 text-xs text-muted-foreground">Maximum 15 files per upload</p>
+              </div>
+              <input ref={fileInputRef} type="file" accept="application/pdf" multiple className="hidden" onChange={(e) => handleUpload(e.target.files)} />
+              {uploadError && <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{uploadError}</p>}
+              {uploadSuccess && <p className="rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-primary">{uploadSuccess}</p>}
+            </CardContent>
+          </Card>
+        </aside>
 
         <section>
           <h2 className="mb-3 text-xl font-semibold">Candidate Resumes ({batch.resumes.length})</h2>
@@ -177,16 +183,20 @@ export default function BatchDetailPage() {
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {batch.resumes.map((resume) => (
+                (() => {
+                  const tone = getResumeCardTone(resume.status);
+                  return (
                 <button
                   key={resume.resume_id}
                   type="button"
                   title={resume.name}
                   onClick={() => navigate(`/batch/${batch.batch_id}/candidate/${resume.resume_id}`)}
-                  className="surface-card group relative overflow-hidden rounded-xl border-border/70 text-left transition-transform duration-150 hover:-translate-y-0.5 hover:border-primary/60"
+                  className={`surface-card group relative overflow-hidden rounded-xl text-left transition-transform duration-150 hover:-translate-y-0.5 hover:cursor-pointer ${tone.borderClass}`}
                 >
-                  <div className="relative h-48 bg-secondary/20">
+                  <div className={`pointer-events-none absolute inset-0 ${tone.overlayClass}`} />
+                  <div className="relative aspect-210/297 bg-secondary/20">
                     <iframe
-                      src={`${resume.resume_url}#toolbar=0&navpanes=0&zoom=60`}
+                      src={`${resume.resume_url}#toolbar=0&navpanes=0&zoom=page-width`}
                       title={resume.name}
                       className="pointer-events-none h-full w-full"
                     />
@@ -208,11 +218,13 @@ export default function BatchDetailPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between border-t border-border/70 bg-card px-3 py-2">
+                  <div className="relative z-10 flex items-center justify-between border-t border-border/70 bg-card/90 px-3 py-2">
                     <p className="truncate text-sm font-semibold text-foreground">{resume.name}</p>
                     <span className="text-xs text-muted-foreground">View</span>
                   </div>
                 </button>
+                  );
+                })()
               ))}
             </div>
           )}

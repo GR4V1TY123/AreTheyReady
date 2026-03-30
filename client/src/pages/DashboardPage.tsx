@@ -13,7 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Layers, Plus, Trash2, LogOut, BarChart3, CalendarDays } from "lucide-react";
+import { Plus, Trash2, BarChart3, CalendarDays, FolderSearch } from "lucide-react";
 
 const SKILL_OPTIONS = [
   "Node.js",
@@ -51,7 +51,7 @@ interface Batch {
 }
 
 export default function DashboardPage() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
 
   const [batches, setBatches] = useState<Batch[]>([]);
@@ -131,11 +131,6 @@ export default function DashboardPage() {
     }
   };
 
-  const handleLogout = async () => {
-    await logout();
-    navigate("/login");
-  };
-
   const toggleSkill = (skill: string, checked: boolean) => {
     setSelectedSkills((prev) => {
       if (checked) {
@@ -148,32 +143,8 @@ export default function DashboardPage() {
 
   return (
     <div className="app-shell">
-      <header className="sticky top-0 z-20 border-b bg-background/85 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <div className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground soft-glow">
-              <Layers className="size-5" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">AreTheyReady</p>
-              <p className="text-sm text-foreground/85">Batch Workspace</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="hidden text-right sm:block">
-              <p className="text-sm font-medium text-foreground">{user?.username}</p>
-              <p className="text-xs text-muted-foreground">Recruitment Manager</p>
-            </div>
-            <Button variant="outline" size="sm" onClick={handleLogout}>
-              <LogOut className="size-4" />
-              Logout
-            </Button>
-          </div>
-        </div>
-      </header>
-
       <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <section className="surface-card rounded-3xl p-6 sm:p-8">
+        <section className="surface-card rounded-md p-6 sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h1 className="text-3xl font-bold tracking-tight text-foreground">Your Hiring Batches</h1>
@@ -187,19 +158,19 @@ export default function DashboardPage() {
             </Button>
           </div>
           <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="metric-tile">
+            <div className="metric-tile rounded-md">
               <p className="text-xs uppercase tracking-wide text-muted-foreground">Total Batches</p>
               <p className="mt-1 text-2xl font-bold text-foreground">{batches.length}</p>
             </div>
-            <div className="metric-tile">
+            <div className="metric-tile rounded-md">
               <p className="text-xs uppercase tracking-wide text-muted-foreground">Active</p>
               <p className="mt-1 text-2xl font-bold text-foreground">{batches.filter((b) => !b.completed).length}</p>
             </div>
-            <div className="metric-tile">
+            <div className="metric-tile rounded-md">
               <p className="text-xs uppercase tracking-wide text-muted-foreground">Completed</p>
               <p className="mt-1 text-2xl font-bold text-foreground">{batches.filter((b) => b.completed).length}</p>
             </div>
-            <div className="metric-tile">
+            <div className="metric-tile rounded-md">
               <p className="text-xs uppercase tracking-wide text-muted-foreground">Total Capacity</p>
               <p className="mt-1 text-2xl font-bold text-foreground">{batches.reduce((sum, b) => sum + b.capacity, 0)}</p>
             </div>
@@ -210,8 +181,8 @@ export default function DashboardPage() {
         {fetchError && <p className="mt-5 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive">{fetchError}</p>}
 
         {!loadingBatches && batches.length === 0 && !fetchError && (
-          <div className="surface-card mt-6 rounded-2xl py-14 text-center text-muted-foreground">
-            <Layers className="mx-auto mb-3 size-10 opacity-35" />
+          <div className="surface-card mt-6 rounded-md py-14 text-center text-muted-foreground">
+            <FolderSearch className="mx-auto mb-3 size-10 opacity-35" />
             <p>No batches yet. Create your first batch to get started.</p>
           </div>
         )}
@@ -220,7 +191,7 @@ export default function DashboardPage() {
           {batches.map((batch) => (
             <Card
               key={batch.batch_id}
-              className="surface-card cursor-pointer rounded-2xl border-border/70 transition-transform duration-200 hover:-translate-y-1 hover:border-primary/60"
+              className="surface-card cursor-pointer rounded-md border-border/70 transition-transform duration-200 hover:-translate-y-1 hover:border-primary/60"
               onClick={() => navigate(`/batch/${batch.batch_id}`)}
             >
               <CardHeader className="pb-2">
@@ -240,11 +211,11 @@ export default function DashboardPage() {
               </CardHeader>
               <CardContent className="space-y-2 pb-2">
                 <div className="grid grid-cols-2 gap-3 text-sm">
-                  <div className="rounded-lg border border-border/70 bg-secondary/50 p-2">
+                  <div className="rounded-md border border-border/70 bg-secondary/50 p-2">
                     <p className="text-xs text-muted-foreground">Capacity</p>
                     <p className="font-semibold text-foreground">{batch.capacity}</p>
                   </div>
-                  <div className="rounded-lg border border-border/70 bg-secondary/50 p-2">
+                  <div className="rounded-md border border-border/70 bg-secondary/50 p-2">
                     <p className="text-xs text-muted-foreground">Candidates</p>
                     <p className="font-semibold text-foreground">{batch.resumes?.length ?? 0}</p>
                   </div>
@@ -285,7 +256,7 @@ export default function DashboardPage() {
           onClick={() => setShowModal(false)}
         >
           <div
-            className="surface-card w-full max-w-lg rounded-2xl p-6"
+            className="surface-card w-full max-w-lg rounded-md p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <h2 className="mb-4 text-xl font-semibold">Create New Batch</h2>
@@ -337,7 +308,7 @@ export default function DashboardPage() {
                 <p className="text-xs text-muted-foreground">
                   Select all skills interviewers should evaluate for this batch.
                 </p>
-                <div className="grid max-h-48 grid-cols-2 gap-x-3 gap-y-2 rounded-lg border border-border/80 bg-secondary/40 p-3 overflow-y-auto">
+                <div className="grid max-h-48 grid-cols-2 gap-x-3 gap-y-2 rounded-md border border-border/80 bg-secondary/40 p-3 overflow-y-auto">
                   {SKILL_OPTIONS.map((skill) => {
                     const checked = selectedSkills.includes(skill);
                     const checkboxId = `skill-${skill.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;

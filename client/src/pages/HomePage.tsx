@@ -5,7 +5,6 @@ import {
     ArrowRight,
     BriefcaseBusiness,
     CheckCircle2,
-    Layers3,
     Users,
     BarChart3,
     FileText,
@@ -61,102 +60,57 @@ const steps = [
     },
 ];
 
-const placeholderCards = [
-    { title: "Workspace Overview", url: "https://placehold.co/1200x680/E4DFEC/493960?text=Workspace+Overview+Placeholder" },
-    { title: "Batch Board", url: "https://placehold.co/1200x680/E7E4E7/4B3A5F?text=Batch+Board+Placeholder" },
-    { title: "Candidate Profile", url: "https://placehold.co/1200x680/F3F1F3/302640?text=Candidate+Profile+Placeholder" },
-];
-
 export default function HomePage() {
     const { user } = useAuth();
     const navigate = useNavigate();
 
     return (
         <div className="app-shell text-foreground">
-            {/* ── Header ── */}
-            <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur-sm">
-                <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
-                    <div className="flex items-center gap-3">
-                        <div className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
-                            <Layers3 className="size-5" />
-                        </div>
-                        <div>
-                            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">AreTheyReady</p>
-                            <p className="text-xs text-foreground/60">Hiring Intelligence Platform</p>
-                        </div>
-                    </div>
-                    <nav className="hidden items-center gap-6 md:flex">
-                        <a href="#how-it-works" className="text-sm text-muted-foreground transition-colors hover:text-foreground">How it works</a>
-                        <a href="#features" className="text-sm text-muted-foreground transition-colors hover:text-foreground">Features</a>
-                        <a href="#product" className="text-sm text-muted-foreground transition-colors hover:text-foreground">Product</a>
-                    </nav>
-                    <div className="flex items-center gap-2">
-                        {user ? (
-                            <Button onClick={() => navigate("/dashboard")}>Open Dashboard</Button>
-                        ) : (
-                            <>
-                                <Button asChild variant="ghost" className="text-sm">
-                                    <Link to="/login">Sign in</Link>
-                                </Button>
-                                <Button asChild>
-                                    <Link to="/signup">Get started free</Link>
-                                </Button>
-                            </>
-                        )}
-                    </div>
-                </div>
-            </header>
 
-            <main className="mx-auto w-full max-w-8xl px-4 py-10 sm:px-6 lg:px-8 space-y-6">
+            <main className="w-full">
 
                 {/* ── Hero ── */}
-                <section className="surface-card rounded-3xl border border-border/70 overflow-hidden">
-                    <div className="grid lg:grid-cols-[2fr_3fr] lg:items-stretch">
-                        {/* Left: Copy */}
-                        <div className="flex flex-col justify-center p-8 sm:p-12 lg:py-16">
-                            <h1 className="mt-5 text-balance text-4xl font-bold leading-[1.15] tracking-tight sm:text-5xl lg:text-[3.2rem]">
+                <section className="relative overflow-hidden border-b border-border/70 bg-background">
+                    {/* Fixed-height container so Spline fills it */}
+                    <div className="relative mx-auto flex w-full max-w-7xl" style={{ minHeight: "600px" }}>
+
+                        {/* Left copy panel — sits above the Spline on all screens */}
+                        <div className="relative z-10 flex w-full flex-col justify-center bg-background px-6 py-16 sm:px-10 lg:w-[46%] lg:bg-transparent lg:py-20">
+
+                            <h1 className="text-[2.6rem] font-extrabold leading-[1.1] tracking-tight text-foreground sm:text-5xl lg:text-[3.2rem]">
                                 Screen faster.<br />
                                 Decide cleaner.<br />
                                 <span className="text-primary">Hire with confidence.</span>
                             </h1>
-                            <p className="mt-5 max-w-md text-base leading-7 text-muted-foreground">
+
+                            <p className="mt-5 max-w-sm text-base leading-7 text-muted-foreground">
                                 Keep candidates, resumes, scores, and interviewer notes in one predictable workspace. Built for teams that care about clarity over clutter.
                             </p>
 
-                            {/* Stats row */}
-                            <div className="mt-8 flex flex-wrap gap-6 border-t border-border/60 pt-7">
-                                {stats.map((s) => (
-                                    <div key={s.label}>
-                                        <p className="text-2xl font-bold text-foreground">{s.value}</p>
-                                        <p className="text-xs text-muted-foreground mt-0.5">{s.label}</p>
-                                    </div>
-                                ))}
-                            </div>
-
                             <div className="mt-8 flex flex-wrap gap-3">
-                                <Button size="lg" onClick={() => navigate(user ? "/dashboard" : "/signup")}>
+                                <Button size="lg" className="font-semibold" onClick={() => navigate(user ? "/dashboard" : "/signup")}>
                                     {user ? "Go To Workspace" : "Start for free"}
                                     <ArrowRight className="size-4" />
                                 </Button>
                                 {!user && (
-                                    <Button size="lg" variant="outline" asChild>
+                                    <Button size="lg" variant="outline" asChild className="font-medium">
                                         <Link to="/login">Sign in</Link>
                                     </Button>
                                 )}
                             </div>
                         </div>
 
-                        {/* Right: Spline embed */}
-                        <div className="relative min-h-[360px] overflow-hidden border-l border-border/70 bg-secondary/10 lg:min-h-0">
+                        {/* Right: Spline embed — absolutely positioned to fill right side */}
+                        <div className="absolute inset-y-0 right-0 hidden w-[57%] overflow-hidden border-l border-border/40 bg-secondary/5 lg:block">
                             <iframe
                                 src="https://my.spline.design/interactivepapercopycopy-hVo7IB0MsuAQtOnjKEIjDg6g-rsL/"
                                 frameBorder="0"
                                 title="Interactive hero"
                                 style={{
                                     position: "absolute",
-                                    top: "-55%",
-                                    left: "-10%",
-                                    width: "140%",
+                                    top: "-50%",
+                                    left: "-8%",
+                                    width: "135%",
                                     height: "200%",
                                     border: "none",
                                 }}
@@ -166,132 +120,114 @@ export default function HomePage() {
                 </section>
 
                 {/* ── Value props ── */}
-                <section className="grid gap-4 sm:grid-cols-3">
-                    <article className="surface-card rounded-2xl border border-border/70 p-5">
-                        <div className="mb-3 inline-flex rounded-lg bg-secondary p-2 text-primary">
-                            <BriefcaseBusiness className="size-4" />
-                        </div>
-                        <h2 className="font-semibold">Built For Recruiters</h2>
-                        <p className="mt-1.5 text-sm leading-6 text-muted-foreground">Fast candidate triage, structured notes, and cleaner handoff to interview panels.</p>
-                    </article>
-                    <article className="surface-card rounded-2xl border border-border/70 p-5">
-                        <div className="mb-3 inline-flex rounded-lg bg-secondary p-2 text-primary">
-                            <Clock className="size-4" />
-                        </div>
-                        <h2 className="font-semibold">Save Hours Per Role</h2>
-                        <p className="mt-1.5 text-sm leading-6 text-muted-foreground">No more scattered spreadsheets. Every action is logged so nothing falls through the cracks.</p>
-                    </article>
-                    <article className="surface-card rounded-2xl border border-border/70 p-5">
-                        <div className="mb-3 inline-flex rounded-lg bg-secondary p-2 text-primary">
-                            <CheckCircle2 className="size-4" />
-                        </div>
-                        <h2 className="font-semibold">Decision Confidence</h2>
-                        <p className="mt-1.5 text-sm leading-6 text-muted-foreground">Every score and status update stays attached to resume context and reviewer notes.</p>
-                    </article>
+                <section className="border-b border-border/70 bg-secondary/20">
+                    <div className="mx-auto grid w-full max-w-7xl sm:grid-cols-3 sm:divide-x sm:divide-border/60">
+                        {[
+                            { icon: BriefcaseBusiness, title: "Built For Recruiters", text: "Fast candidate triage, structured notes, and cleaner handoff to interview panels." },
+                            { icon: Clock, title: "Save Hours Per Role", text: "No more scattered spreadsheets. Every action is logged so nothing falls through the cracks." },
+                            { icon: CheckCircle2, title: "Decision Confidence", text: "Every score and status update stays attached to resume context and reviewer notes." },
+                        ].map((item) => (
+                            <article key={item.title} className="flex flex-col gap-3 px-8 py-8">
+                                <div className="inline-flex w-fit rounded-lg bg-primary p-2.5 text-primary-foreground soft-glow">
+                                    <item.icon className="size-4" />
+                                </div>
+                                <h2 className="text-sm font-semibold">{item.title}</h2>
+                                <p className="text-sm leading-6 text-muted-foreground">{item.text}</p>
+                            </article>
+                        ))}
+                    </div>
                 </section>
 
                 {/* ── How it works ── */}
-                <section id="how-it-works" className="surface-card rounded-3xl border border-border/70 p-8 sm:p-12">
-                    <div className="mb-10">
-                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">How it works</p>
-                        <h2 className="mt-2 text-3xl font-bold tracking-tight">From first resume to final offer</h2>
-                        <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">Three clear steps. No onboarding headaches. Your team is running in minutes.</p>
-                    </div>
+                <section id="how-it-works" className="border-b border-border/70 bg-background">
+                    <div className="mx-auto w-full max-w-7xl px-6 py-16 lg:px-10 lg:py-20">
+                        <div className="mb-12">
+                            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">How it works</p>
+                            <h2 className="text-3xl font-bold tracking-tight">From first resume to final offer</h2>
+                            <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">Three clear steps. No onboarding headaches. Your team is running in minutes.</p>
+                        </div>
 
-                    <div className="space-y-12">
-                        {steps.map((step, i) => (
-                            <div
-                                key={step.number}
-                                className={`grid gap-8 lg:grid-cols-2 lg:items-center ${i % 2 === 1 ? "lg:[&>*:first-child]:order-2" : ""}`}
-                            >
-                                <div>
-                                    <span className="text-5xl font-black text-border">{step.number}</span>
-                                    <h3 className="mt-2 text-xl font-bold">{step.title}</h3>
-                                    <p className="mt-2 text-sm leading-7 text-muted-foreground">{step.text}</p>
-                                    <button
-                                        onClick={() => navigate(user ? "/dashboard" : "/signup")}
-                                        className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-                                    >
-                                        See it in action <ChevronRight className="size-3.5" />
-                                    </button>
+                        <div className="flex flex-col gap-6">
+                            {steps.map((step, i) => (
+                                <div
+                                    key={step.number}
+                                    className={`flex border-t-2 py-8 border-collapse flex-col gap-8 lg:flex-row lg:items-center ${i % 2 === 1 ? "lg:flex-row-reverse" : ""}`}
+                                >
+                                    <div className="flex flex-col justify-center lg:w-1/2">
+                                        <span className="text-5xl font-black text-primary/20">{step.number}</span>
+                                        <h3 className="mt-2 text-xl font-bold tracking-tight">{step.title}</h3>
+                                        <p className="mt-2 text-sm leading-7 text-muted-foreground">{step.text}</p>
+                                        <button
+                                            onClick={() => navigate(user ? "/dashboard" : "/signup")}
+                                            className="mt-4 inline-flex w-fit items-center gap-1 text-sm font-semibold text-primary hover:underline"
+                                        >
+                                            See it in action <ChevronRight className="size-3.5" />
+                                        </button>
+                                    </div>
+                                    <div className="overflow-hidden rounded-xl border border-border/70 shadow-sm lg:w-1/2">
+                                        <img
+                                            src={step.img}
+                                            alt={step.alt}
+                                            className="h-60 w-full object-cover"
+                                            loading="lazy"
+                                        />
+                                    </div>
                                 </div>
-                                <div className="overflow-hidden rounded-2xl border border-border/70">
-                                    <img
-                                        src={step.img}
-                                        alt={step.alt}
-                                        className="h-56 w-full object-cover"
-                                        loading="lazy"
-                                    />
-                                </div>
-                            </div>
-                        ))}
+                            ))}
+                        </div>
                     </div>
                 </section>
 
                 {/* ── Features ── */}
-                <section id="features" className="grid gap-4 md:grid-cols-3">
-                    {features.map((feature) => (
-                        <article key={feature.title} className="surface-card rounded-2xl border border-border/70 p-6">
-                            <div className="mb-3 inline-flex rounded-lg bg-secondary p-2 text-primary">
-                                <feature.icon className="size-4" />
-                            </div>
-                            <h3 className="font-semibold">{feature.title}</h3>
-                            <p className="mt-2 text-sm leading-6 text-muted-foreground">{feature.text}</p>
-                        </article>
-                    ))}
-                </section>
-
-                {/* ── Product screenshots ──
-                <section id="product" className="surface-card rounded-3xl border border-border/70 p-8 sm:p-12">
-                    <div className="mb-8">
-                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">Product</p>
-                        <h2 className="mt-2 text-3xl font-bold tracking-tight">Everything in one workspace</h2>
-                        <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-                            Replace these placeholders with real product screenshots once final designs are approved.
-                        </p>
-                    </div>
-                    <div className="space-y-4">
-                        {placeholderCards.map((item) => (
-                            <article key={item.title} className="overflow-hidden rounded-2xl border border-border/70">
-                                <img src={item.url} alt={item.title} className="h-auto w-full" loading="lazy" />
-                                <div className="border-t border-border/70 bg-secondary/20 p-4">
-                                    <h3 className="text-sm font-semibold">{item.title}</h3>
-                                    <p className="mt-0.5 text-xs text-muted-foreground">Placeholder — swap with final UI screenshot.</p>
+                <section id="features" className="border-b border-border/70 bg-secondary/10">
+                    <div className="mx-auto grid w-full max-w-7xl gap-4 px-6 py-16 sm:grid-cols-3 lg:px-10 lg:py-20">
+                        {features.map((feature) => (
+                            <article key={feature.title} className="surface-card flex flex-col gap-3 rounded-xl border border-border/70 p-6">
+                                <div className="inline-flex w-fit rounded-lg bg-primary p-2.5 text-primary-foreground">
+                                    <feature.icon className="size-4" />
                                 </div>
+                                <h3 className="font-semibold">{feature.title}</h3>
+                                <p className="text-sm leading-6 text-muted-foreground">{feature.text}</p>
                             </article>
                         ))}
                     </div>
-                </section> */}
+                </section>
 
                 {/* ── CTA Banner ── */}
-                <section className="surface-card rounded-3xl border border-border/70 p-10 sm:p-14 text-center">
-                    <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Ready to hire smarter?</h2>
-                    <p className="mx-auto mt-4 max-w-md text-sm leading-7 text-muted-foreground">
-                        Join teams that have replaced messy spreadsheets with a structured, decision-ready hiring workflow.
-                    </p>
-                    <div className="mt-8 flex flex-wrap justify-center gap-3">
-                        <Button size="lg" onClick={() => navigate(user ? "/dashboard" : "/signup")}>
-                            {user ? "Go to Dashboard" : "Create free account"}
-                            <ArrowRight className="size-4" />
-                        </Button>
-                        {!user && (
-                            <Button size="lg" variant="outline" asChild>
-                                <Link to="/login">Sign in</Link>
+                <section className="border-b border-border/80 bg-primary">
+                    <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-6 px-6 py-14 text-center text-primary-foreground lg:px-10 lg:py-16">
+                        <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Ready to hire smarter?</h2>
+                        <p className="max-w-md text-sm leading-7 text-primary-foreground/80">
+                            Join teams that have replaced messy spreadsheets with a structured, decision-ready hiring workflow.
+                        </p>
+                        <div className="flex flex-wrap justify-center gap-3">
+                            <Button
+                                size="lg"
+                                className="bg-accent font-semibold text-accent-foreground hover:bg-accent/90"
+                                onClick={() => navigate(user ? "/dashboard" : "/signup")}
+                            >
+                                {user ? "Go to Dashboard" : "Create free account"}
+                                <ArrowRight className="size-4" />
                             </Button>
-                        )}
+                            {!user && (
+                                <Button
+                                    size="lg"
+                                    variant="outline"
+                                    className="border-primary-foreground/40 bg-transparent font-medium text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
+                                    asChild
+                                >
+                                    <Link to="/login">Sign in</Link>
+                                </Button>
+                            )}
+                        </div>
                     </div>
                 </section>
             </main>
 
             {/* ── Footer ── */}
-            <footer className="border-t border-border/70 mt-6">
-                <div className="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-3 px-4 py-6 sm:flex-row sm:px-6 lg:px-8">
-                    <div className="flex items-center gap-2">
-                        <div className="grid size-6 place-items-center rounded-md bg-primary text-primary-foreground">
-                            <Layers3 className="size-3.5" />
-                        </div>
-                        <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">AreTheyReady</span>
-                    </div>
+            <footer className="border-t border-border/70">
+                <div className="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-3 px-6 py-6 sm:flex-row lg:px-10">
+                    <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">AreTheyReady</span>
                     <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} AreTheyReady. All rights reserved.</p>
                 </div>
             </footer>
