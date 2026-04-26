@@ -54,7 +54,6 @@ model Batch {
   note           String?
   capacity       Int
   resumes        Resume[]
-  graph          Json?
 
   user_id String
   user    User   @relation(fields: [user_id], references: [user_id])

@@ -10,7 +10,12 @@ export const fetchBatches = async (req, res) => {
     
     try {
         const batches = await prisma.batch.findMany({
-            where: { user_id: user_id }
+            where: { user_id: user_id },
+            include: {
+                _count: {
+                    select: { resumes: true }
+                }
+            }
         })
         console.log(batches);
         return res.status(200).json({

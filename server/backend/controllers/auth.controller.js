@@ -115,3 +115,32 @@ export const logout = async (req, res) => {
         message: "Logged out"
     });
 }
+
+export const me = async (req, res) => {
+    const { user_id } = req.user;
+
+    try {
+        const user = await prisma.user.findUnique({
+            where: { user_id },
+            select: {
+                username: true,
+                email: true,
+                createdAt: true,
+            },
+        });
+
+        if (!user) {
+            return res.status(404).json({ message: "User not found" });
+        }
+
+        return res.status(200).json({
+            message: "Session is valid",
+            ...user,
+        });
+    } catch (error) {
+        console.log(error);
+        return res.status(500).json({
+            message: "Internal Server Error"
+        });
+    }
+}

@@ -49,7 +49,7 @@ const getResumeCardTone = (status: Resume["status"]) => {
 
 export default function BatchDetailPage() {
   const { batch_id } = useParams<{ batch_id: string }>();
-  const { user } = useAuth();
+  const { user, isAuthLoading } = useAuth();
   const navigate = useNavigate();
 
   const [batch, setBatch] = useState<Batch | null>(null);
@@ -62,6 +62,7 @@ export default function BatchDetailPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    if (isAuthLoading) return;
     if (!user) {
       navigate("/login");
       return;
@@ -69,7 +70,11 @@ export default function BatchDetailPage() {
     if (batch_id) {
       void fetchBatch();
     }
-  }, [user, batch_id]);
+  }, [user, batch_id, isAuthLoading]);
+
+  if (isAuthLoading) {
+    return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Checking session...</div>;
+  }
 
   const fetchBatch = async () => {
     if (!batch_id) return;

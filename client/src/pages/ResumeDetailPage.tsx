@@ -12,11 +12,11 @@ import {
   Hash,
   Mail,
   NotebookPen,
-  RefreshCcw,
   ScanSearch,
   Send,
   Sparkles,
   Star,
+  Trash2,
   UserRound,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -122,7 +122,7 @@ function normalizeQuestionnaire(payload: unknown): LadderMap {
 
 export default function ResumeDetailPage() {
   const { batch_id, candidate_id } = useParams<{ batch_id: string; candidate_id: string }>();
-  const { user } = useAuth();
+  const { user, isAuthLoading } = useAuth();
   const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState<TabKey>("overview");
@@ -131,7 +131,7 @@ export default function ResumeDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [zoom, setZoom] = useState(1);
+  const [zoom] = useState(1);
   const [scoreInput, setScoreInput] = useState("");
   const [noteInput, setNoteInput] = useState("");
   const [recipientEmail, setRecipientEmail] = useState("");
@@ -140,11 +140,13 @@ export default function ResumeDetailPage() {
 
   const [savingScore, setSavingScore] = useState(false);
   const [savingNote, setSavingNote] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [ladderQuestions, setLadderQuestions] = useState<LadderMap>({});
   const [questionLoading, setQuestionLoading] = useState(false);
   const [questionError, setQuestionError] = useState("");
 
   useEffect(() => {
+    if (isAuthLoading) return;
     if (!user) {
       navigate("/login");
       return;
@@ -152,7 +154,11 @@ export default function ResumeDetailPage() {
     if (batch_id && candidate_id) {
       void fetchCandidate();
     }
-  }, [user, batch_id, candidate_id]);
+  }, [user, batch_id, candidate_id, isAuthLoading]);
+
+  if (isAuthLoading) {
+    return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Checking session...</div>;
+  }
 
   const fetchCandidate = async () => {
     if (!batch_id || !candidate_id) return;
@@ -195,6 +201,11 @@ export default function ResumeDetailPage() {
   const claimsCount = useMemo(() => {
     if (!candidate?.experience) return 0;
     return candidate.experience.reduce((sum, item) => sum + (item.claims?.length ?? 0), 0);
+  }, [candidate]);
+
+  const flattenedClaims = useMemo(() => {
+    if (!candidate?.experience) return [] as string[];
+    return candidate.experience.flatMap((item) => item.claims ?? []).filter((claim) => typeof claim === "string" && claim.trim().length > 0);
   }, [candidate]);
 
   const handleGenerateLadder = async () => {
@@ -248,6 +259,22 @@ export default function ResumeDetailPage() {
     }
   };
 
+  const handleDeleteCandidate = async () => {
+    if (!batch_id || !candidate_id || deleting) return;
+    const confirmed = window.confirm("Delete this candidate? This action cannot be undone.");
+    if (!confirmed) return;
+
+    setDeleting(true);
+    setTabMessage("");
+    try {
+      await candidateApi.delete(batch_id, candidate_id);
+      navigate(`/batch/${batch_id}`);
+    } catch (err: unknown) {
+      setTabMessage(err instanceof Error ? err.message : "Failed to delete candidate");
+      setDeleting(false);
+    }
+  };
+
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Loading candidate...</div>;
   }
@@ -277,6 +304,14 @@ export default function ResumeDetailPage() {
                 <div className="flex items-center gap-2 rounded-lg">
                   <Badge variant={statusVariant[candidate.status]}>{candidate.status}</Badge>
                   <span className={`rounded-md border px-2 py-1 text-xs font-semibold ${getScoreTone(candidate.score)}`}>Score: {candidate.score ?? "N/A"}</span>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={handleDeleteCandidate}
+                    disabled={deleting}
+                  >
+                    <Trash2 className="size-4" /> {deleting ? "Deleting..." : "Delete"}
+                  </Button>
                 </div>
               </div>
               <div className="mt-5 grid gap-3 sm:grid-cols-3">
@@ -345,6 +380,21 @@ export default function ResumeDetailPage() {
                     ))}
                     {candidate.skills.length === 0 && <span className="text-sm text-muted-foreground">No extracted skills yet.</span>}
                   </div>
+                </div>
+
+                <div className="rounded-xl p-4">
+                  <p className="mb-2 inline-flex items-center gap-1.5 text-sm font-semibold text-foreground"><UserRound className="size-4 text-emerald-700" />Experience Claims</p>
+                  {flattenedClaims.length === 0 ? (
+                    <span className="text-sm text-muted-foreground">No claims extracted yet.</span>
+                  ) : (
+                    <ul className="space-y-2">
+                      {flattenedClaims.map((claim, idx) => (
+                        <li key={`claim-${idx}`} className="rounded-md border border-border/60 bg-white px-3 py-2 text-sm text-foreground">
+                          {claim}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
 
                 <div className="rounded-xl border border-border/70 bg-gray-100 p-4 sm:p-5">

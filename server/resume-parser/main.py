@@ -166,19 +166,22 @@ async def embed_resume(data: EmbedRequest):
     embeddings = model.encode(sentences)
     embeddings = np.array(embeddings).astype("float32")
 
+    faiss.normalize_L2(embeddings)
+
     k = 5
 
-    distances, indices = index.search(embeddings, k)
+    scores, indices = index.search(embeddings, k)
     results = []
-
+    threshold = 0.30
     for i in range(len(sentences)):
         sentence_results = []
 
         for j, idx in enumerate(indices[i]):
-            if idx < len(concepts):
+            score = float(scores[i][j])
+            if score >= threshold and idx < len(concepts):
                 sentence_results.append({
                     "concept": concepts[idx],
-                    "distance": float(distances[i][j])
+                    "score": float(scores[i][j])
                 })
 
         results.append({

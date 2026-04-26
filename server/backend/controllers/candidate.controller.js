@@ -134,6 +134,7 @@ Rules:
 - Each topic must come from the graph
 - Generate at least 3 questions for every topic in the graph.
 - Do not return an empty array.
+- Make the questions answerable based on the candidate's experience and claims, do not generate very difficult questions.
 
 JSON format:
 {

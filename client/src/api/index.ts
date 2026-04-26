@@ -21,6 +21,8 @@ export const authApi = {
   login: (body: { email: string; password: string }) =>
     apiFetch("/auth/login", { method: "POST", body: JSON.stringify(body) }),
 
+  me: () => apiFetch("/auth/me"),
+
   logout: () => apiFetch("/auth/logout", { method: "POST" }),
 };
 
@@ -48,6 +50,9 @@ export const batchApi = {
 export const candidateApi = {
   getOne: (batch_id: string, candidate_id: string) =>
     apiFetch(`/candidate/${batch_id}/${candidate_id}`),
+
+  delete: (batch_id: string, candidate_id: string) =>
+    apiFetch(`/candidate/${batch_id}/${candidate_id}`, { method: "DELETE" }),
 
   update: (
     batch_id: string,
